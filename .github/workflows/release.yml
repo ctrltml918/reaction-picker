@@ -58,10 +58,11 @@ jobs:
             $heading = "Changes"
           }
 
-          $commits = git log $range --pretty=format:"- %s ([%h](https://github.com/${{ github.repository }}/commit/%H))"
-          if ([string]::IsNullOrWhiteSpace($commits)) {
-            $commits = "- Initial release"
+          $commitLines = @(git log $range --pretty=format:"- %s ([%h](https://github.com/${{ github.repository }}/commit/%H))")
+          if ($commitLines.Count -eq 0) {
+            $commitLines = @("- Initial release")
           }
+          $commits = $commitLines -join [Environment]::NewLine
 
           $changelog = "## $heading`n`n$commits"
           $delimiter = "CHANGELOG_" + [guid]::NewGuid().ToString("N")
