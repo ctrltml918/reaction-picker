@@ -1,15 +1,9 @@
-<div align="center">
-
-<!-- Optional: add a logo, e.g. <img src="docs/logo.png" width="120" alt="Reaction Picker logo" /> -->
-
 # Reaction Picker
 
-### Find the perfect reaction. Paste it anywhere. Get back to the conversation.
+## Find the perfect reaction. Paste it anywhere. Get back to the conversation.
 
-A blazing-fast, desktop-native reaction image launcher for Windows.<br/>
+A blazing-fast, desktop-native reaction image launcher for Windows.
 Summon it with a hotkey, search, click, paste. Done.
-
-<br/>
 
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=for-the-badge&logo=windows11&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=for-the-badge&logo=tauri&logoColor=black)
@@ -17,14 +11,7 @@ Summon it with a hotkey, search, click, paste. Done.
 ![TypeScript](https://img.shields.io/badge/TypeScript-frontend-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 
-<br/>
-
-<!-- Add a screenshot or demo GIF here — it makes the biggest difference! -->
-<!-- <img src="docs/demo.gif" width="720" alt="Reaction Picker demo" /> -->
-
 [**Features**](#features) · [**Quick Start**](#quick-start) · [**Search**](#search) · [**Controls**](#controls) · [**Development**](#development)
-
-</div>
 
 ---
 
@@ -40,19 +27,12 @@ Hit a global shortcut from anywhere, find the right reaction with fuzzy search o
 
 ## Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
 ### Speed
 - **Global shortcut** to summon or hide the picker from anywhere
 - **Fuzzy search** across names, folders, and tags
 - **Cached thumbnails** keep huge libraries snappy
 - **System tray** mode keeps it quietly in the background
 - **Windows startup** option to launch at sign-in
-
-</td>
-<td width="50%" valign="top">
 
 ### Organization
 - **Tags** with `#tag` filtering
@@ -61,29 +41,17 @@ Hit a global shortcut from anywhere, find the right reaction with fuzzy search o
 - **Subfolder browsing** with folder chips
 - **Rename & delete** without leaving the app
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
 ### Copying
 - **Copy as image** (paste pixels) or **as file**
 - **Bulk selection** to copy many at once
 - **GIFs preserved** when copying
 - **Compact mode** resizes static images to 720 px
 
-</td>
-<td width="50%" valign="top">
-
 ### Polish
-- **Previews**: hover or hold <kbd>Space</kbd> / <kbd>F3</kbd>
+- **Previews**: hover or hold **Space** / **F3**
 - **Drag-and-drop** import
 - **Clipboard import** saves pasted images automatically
 - **Dark & light** themes with acrylic window effect
-
-</td>
-</tr>
-</table>
 
 ### Supported formats
 
@@ -137,7 +105,7 @@ The tray icon can also open or close the picker. You can change the shortcut any
 
 ### 4. Find, copy, paste
 
-Type part of a filename, folder, or tag, then press <kbd>Enter</kbd> or click a reaction. It's on your clipboard. Paste away. 
+Type part of a filename, folder, or tag, then press **Enter** or click a reaction. It is on your clipboard. Paste away.
 
 ---
 
@@ -159,32 +127,24 @@ Search matches against the **image name**, its **subfolder path**, and any **cus
 
 ## Controls
 
-<details open>
-<summary><b>Keyboard & mouse shortcuts</b></summary>
-
-<br/>
+### Keyboard and mouse shortcuts
 
 | Action | Control |
 | :--- | :--- |
-| Move through reactions | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> |
-| Copy highlighted reaction | <kbd>Enter</kbd> |
-| Copy highlighted as a file | <kbd>Shift</kbd> + <kbd>Enter</kbd> |
-| Preview highlighted | Hold <kbd>Space</kbd> or <kbd>F3</kbd> |
-| Toggle favorite | <kbd>Ctrl</kbd> + <kbd>D</kbd> |
-| Open context menu | Right-click, <kbd>Menu</kbd>, or <kbd>Shift</kbd> + <kbd>F10</kbd> |
-| Add/remove from selection | <kbd>Ctrl</kbd>/<kbd>Meta</kbd> + click |
-| Select a range | <kbd>Shift</kbd> + click |
-| Copy all selected | <kbd>Enter</kbd> or **Copy files** |
-| Clear selection / close view | <kbd>Esc</kbd> |
-| Toggle picker visibility | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> (default) |
+| Move through reactions | **Left**, **Up**, **Right**, **Down** |
+| Copy highlighted reaction | **Enter** |
+| Copy highlighted as a file | **Shift** + **Enter** |
+| Preview highlighted | Hold **Space** or **F3** |
+| Toggle favorite | **Ctrl** + **D** |
+| Open context menu | Right-click, **Menu**, or **Shift** + **F10** |
+| Add/remove from selection | **Ctrl** / **Meta** + click |
+| Select a range | **Shift** + click |
+| Copy all selected | **Enter** or **Copy files** |
+| Clear selection / close view | **Esc** |
+| Toggle picker visibility | **Ctrl** + **Shift** + **Space** (default) |
 | Change sort mode | Click **Recent**, **Top**, or **A-Z** |
 
-</details>
-
-<details>
-<summary><b>Right-click actions</b></summary>
-
-<br/>
+### Right-click actions
 
 Right-click any reaction to:
 
@@ -197,8 +157,6 @@ Right-click any reaction to:
 - Delete it (with confirmation)
 
 Selected reactions can be favorite-toggled, copied as files, or deleted in one batch.
-
-</details>
 
 ---
 
@@ -252,10 +210,7 @@ npm run tauri build
 
 The Windows configuration targets both **NSIS** and **MSI** installers.
 
-<details>
-<summary><b>Updates & signed releases</b></summary>
-
-<br/>
+### Updates and signed releases
 
 Reaction Picker can check GitHub Releases for signed Tauri updater manifests. Automatic checks are on by default and can be changed in **Settings → Advanced**.
 
@@ -268,8 +223,6 @@ npm run tauri build
 
 > [!WARNING]
 > Never commit the private key to source control. Store it as a GitHub Actions secret for tagged releases.
-
-</details>
 
 ### Automated GitHub releases
 
@@ -303,7 +256,7 @@ An existing tag can be republished by opening **Actions → Release → Run work
 
 ```mermaid
 flowchart LR
-    A["TypeScript Frontend<br/>(Vite)"] <-->|Tauri commands & events| B["Rust Backend"]
+    A["TypeScript Frontend - Vite"] <-->|Tauri commands & events| B["Rust Backend"]
     B --> C[("Reaction folder")]
     B --> D[("Config & cache")]
     B --> E["Windows clipboard"]
@@ -322,10 +275,7 @@ flowchart LR
 
 Settings are stored as JSON in the app config directory. Thumbnails live in the app cache directory, and clearing the cache only removes generated thumbnails, **never** your reaction files.
 
-<details>
-<summary><b>Project structure</b></summary>
-
-<br/>
+### Project structure
 
 ```text
 .
@@ -349,8 +299,6 @@ Settings are stored as JSON in the app config directory. Thumbnails live in the 
 ├── package.json        # Frontend dependencies and scripts
 └── vite.config.ts      # Vite/Tauri development configuration
 ```
-
-</details>
 
 ---
 
@@ -379,10 +327,6 @@ Settings are stored as JSON in the app config directory. Thumbnails live in the 
 
 ---
 
-<div align="center">
-
 **Made with Rust and TypeScript**
 
 If Reaction Picker saves you time, consider leaving a star on the repo.
-
-</div>
