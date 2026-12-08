@@ -68,12 +68,14 @@ export function scoreReaction(
   query: string,
   name: string,
   relDir: string,
-  tags: string[] = []
+  tags: string[] = [],
+  rootName = ""
 ): ReactionMatch | null {
   const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return { score: 0, nameIndices: [] };
 
-  const combined = relDir ? `${relDir}/${name}` : name;
+  const dirPart = [rootName, relDir].filter(Boolean).join("/");
+  const combined = dirPart ? `${dirPart}/${name}` : name;
   let total = 0;
   const matchedNameSet = new Set<number>();
 

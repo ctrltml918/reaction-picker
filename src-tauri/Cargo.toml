@@ -1,6 +1,6 @@
 [package]
 name = "reaction-picker"
-version = "0.1.0"
+version = "1.0.0"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
@@ -29,6 +29,9 @@ walkdir = "2.5.0"
 window-vibrancy = "0.8.1"
 tauri-plugin-dialog = "2.8.3"
 tauri-plugin-autostart = "2.7.0"
+notify = "9.0.0"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-process = "2.4.0"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -41,4 +44,4 @@ strip = true
 
 [target."cfg(windows)".dependencies]
 clipboard-win = "5.4.1"
-windows-sys = { version = "0.61.2", features = ["Win32_Graphics_Dwm", "Win32_Foundation"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Graphics_Dwm", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility", "Win32_System_Registry"] }

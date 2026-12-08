@@ -1,0 +1,44 @@
+:root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  --text-12: 12px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-28: 28px;
+
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-window: 8px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --dur-fast: 120ms;
+  --dur-normal: 200ms;
+  --dur-slow: 300ms;
+  --ease-decel: cubic-bezier(0.13, 0.93, 0.25, 1);
+  --ease-accel: cubic-bezier(0.7, 0, 1, 0.5);
+
+  --control-h: 32px;
+  --command-h: 40px;
+  --dense-h: 24px;
+  --icon: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+
+  --accent: #0078d4;
+  --accent-rgb: 0, 120, 212;
+  --accent-hover: #1a86d9;
+  --accent-pressed: #005a9e;
+  --accent-soft: rgba(0, 120, 212, 0.22);
+  --text-on-accent: #ffffff;
+  --surface-alpha: 0.75;
+  --tile-size: 104px;
+  --grid-gap: 12px;
+}

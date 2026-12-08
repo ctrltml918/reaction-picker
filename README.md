@@ -186,6 +186,19 @@ npm run preview
 
 The Tauri build command compiles the Rust backend and production frontend.
 
+### Updates
+
+Reaction Picker can check GitHub Releases for signed Tauri updater manifests. Automatic checks are enabled by default and can be changed in **Settings → Advanced**.
+
+Release builds require the updater private key and the corresponding public key configured in `src-tauri/tauri.conf.json`:
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw "E:\Documents\Projects\ReactionImagePicker\OutsideStorage\tauri-updater.key"
+npm run tauri build
+```
+
+Do not commit the private key or add it to source control. Store it in a GitHub Actions secret for tagged releases.
+
 ### Create installers
 
 ```powershell
@@ -199,10 +212,14 @@ The Windows configuration targets both NSIS and MSI installers.
 ```text
 .
 ├── src/
-│   ├── main.ts         # Picker UI, search, selection, settings, and interactions
+│   ├── main.ts         # Application bootstrap and native events
+│   ├── core/           # Preferences, store, Tauri API, theme, and updater
+│   ├── components/     # Fluent dialogs, dropdowns, menus, and controls
+│   ├── layout/         # Mosaic, justified, and spatial navigation
+│   ├── views/          # Picker and settings views
+│   ├── styles/         # Tokens, themes, and component styles
 │   ├── fuzzy.ts        # Fuzzy/subsequence search and tag scoring
-│   ├── styles.css      # Themes, layout, cards, overlays, and animations
-│   └── icons.ts        # Inline UI icon definitions
+│   └── icons.ts        # Fluent inline SVG icon system
 ├── src-tauri/
 │   ├── src/
 │   │   ├── lib.rs      # Native commands, tray, hotkey, clipboard, and state
