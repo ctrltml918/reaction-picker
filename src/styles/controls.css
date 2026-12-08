@@ -86,7 +86,7 @@ button.primary-btn:active:not(:disabled) {
 }
 
 /* Search & text inputs */
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"])),
 textarea,
 .fluent-select {
   height: var(--control-h);
@@ -108,7 +108,7 @@ textarea {
   resize: vertical;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"])):focus,
 textarea:focus,
 .fluent-select:focus {
   background: var(--surface-input-focus);
