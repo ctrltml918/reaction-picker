@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Reaction Picker</title>
+  </head>
+  <body class="dark-theme">
+    <div id="panel">
+      <!-- main picker view -->
+      <div id="main-view">
+        <header>
+          <div class="search">
+            <span data-icon="search"></span>
+            <input
+              id="q"
+              placeholder="Search reactions, folders, or #tag…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search reactions"
+            />
+            <button
+              id="clear-q"
+              class="clear-btn"
+              type="button"
+              title="Clear search"
+              aria-label="Clear search"
+              data-icon="x"
+              hidden
+            ></button>
+          </div>
+          <button
+            id="sort-btn"
+            class="sort-btn"
+            type="button"
+            title="Sort order"
+            aria-label="Cycle sort order"
+            data-icon="sort"
+          >
+            <span id="sort-label">Recent</span>
+          </button>
+          <button
+            id="theme"
+            class="icon-btn"
+            type="button"
+            title="Toggle theme"
+            aria-label="Toggle theme"
+          ></button>
+          <button
+            id="gear"
+            class="icon-btn"
+            type="button"
+            title="Settings"
+            aria-label="Open settings"
+            data-icon="settings"
+          ></button>
+        </header>
+
+        <div id="onboarding" class="onboarding" hidden>
+          <span id="onboarding-text">Tip: Press Ctrl + Shift + Space anywhere to summon Reaction Picker.</span>
+          <button id="onboarding-dismiss" type="button" aria-label="Dismiss tip">Got it</button>
+        </div>
+
+        <div id="search-meta" class="search-meta" hidden></div>
+
+        <div id="folder-chips-wrap" class="chips-wrap" hidden>
+          <div id="folder-chips" class="chips" role="tablist" aria-label="Filter by subfolder"></div>
+          <button
+            id="folder-more"
+            class="chip chip-more"
+            type="button"
+            title="All folders"
+            aria-label="All folders"
+            data-icon="more"
+            hidden
+          ></button>
+        </div>
+
+        <div id="folder-popover" class="folder-popover" role="menu" hidden></div>
+
+        <div id="grid" role="listbox" aria-label="Reaction images"></div>
+
+        <div id="empty" class="empty-state" hidden>
+          <div class="empty-icon" data-icon="folder"></div>
+          <h3 id="empty-title">No reactions found</h3>
+          <p id="empty-desc">Drop or paste images here, or check your folder in Settings.</p>
+          <div class="empty-actions">
+            <button id="empty-clear" type="button" hidden>Clear filters</button>
+            <button id="empty-settings" type="button">Open Settings</button>
+          </div>
+        </div>
+
+        <div id="selection-bar" class="selection-bar" hidden>
+          <span id="selection-text">0 selected — Enter to copy, Esc to clear</span>
+          <div class="selection-actions">
+            <button id="selection-copy" type="button">Copy files</button>
+            <button id="selection-clear" type="button">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- settings view (fills the whole panel) -->
+      <div id="settings" hidden>
+        <div class="settings-head">
+          <button id="back" class="icon-btn" type="button" title="Back" aria-label="Back to picker" data-icon="back"></button>
+          <h2>Settings</h2>
+          <span id="app-brand" class="brand"></span>
+        </div>
+
+        <div class="settings-body">
+          <section class="setting">
+            <div class="setting-head-row">
+              <div class="setting-text">
+                <h3>Image folder</h3>
+                <p>The folder the picker scans for reaction images. Subfolders are included.</p>
+              </div>
+              <span id="folder-count" class="count-pill">0 images</span>
+            </div>
+            <div class="row">
+              <input id="folder" readonly aria-label="Image folder path" />
+              <button id="browse" type="button" data-icon="folder">Browse…</button>
+            </div>
+          </section>
+
+          <section class="setting">
+            <div class="setting-text">
+              <h3>Global shortcut</h3>
+              <p>The key combination that opens the picker from anywhere. It must include Ctrl, Alt, Shift or Win.</p>
+            </div>
+            <div class="row">
+              <input id="hotkey" readonly aria-label="Global shortcut" />
+              <button id="record" type="button" data-icon="keyboard">Change…</button>
+            </div>
+            <div id="hotkey-msg" class="msg" role="status"></div>
+          </section>
+
+          <section class="setting inline">
+            <div class="setting-text">
+              <h3>Copy quality</h3>
+              <p>Compact resizes static images to max 720px for faster pasting in Discord or Slack. GIFs stay untouched.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Copy quality">
+              <button type="button" class="seg-btn" data-quality="original">Original</button>
+              <button type="button" class="seg-btn" data-quality="compact">Compact</button>
+            </div>
+          </section>
+
+          <section class="setting inline">
+            <div class="setting-text">
+              <h3>Grid density</h3>
+              <p>Choose larger cards or compact tiles to fit more reactions at once. You can also resize the window.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Grid density">
+              <button type="button" class="seg-btn" data-density="comfortable">Comfortable</button>
+              <button type="button" class="seg-btn" data-density="compact">Compact</button>
+            </div>
+          </section>
+
+          <section class="setting inline">
+            <div class="setting-text">
+              <h3>Start with Windows</h3>
+              <p>Launch quietly in the background when you sign in, so the shortcut is always ready.</p>
+              <div id="autostart-msg" class="msg" role="status"></div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="autostart" aria-label="Start with Windows" />
+              <span class="slider"></span>
+            </label>
+          </section>
+
+          <section class="setting">
+            <div class="setting-head-row">
+              <div class="setting-text">
+                <h3>Maintenance</h3>
+                <p>Cached thumbnails speed up large folders. Usage history powers recent and most-used sorting.</p>
+              </div>
+              <span id="cache-summary" class="count-pill">0 thumbs</span>
+            </div>
+            <div class="row wrap">
+              <button id="clear-thumbs" type="button">Clear thumbnails</button>
+              <button id="clear-usage" type="button">Clear usage history</button>
+              <button id="reset-size" type="button">Reset window size</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- drag-and-drop overlay -->
+      <div id="drop-overlay" class="drop-overlay" hidden>
+        <div class="drop-box">
+          <span data-icon="upload"></span>
+          <strong>Drop images to add</strong>
+          <span>PNG, JPG, WebP, and GIF supported</span>
+        </div>
+      </div>
+
+      <!-- hover / hold-Space large preview overlay -->
+      <div id="preview-overlay" class="preview-overlay" hidden>
+        <img id="preview-img" alt="" />
+        <div class="preview-meta">
+          <div id="preview-title" class="preview-title"></div>
+          <div id="preview-sub" class="preview-sub"></div>
+        </div>
+      </div>
+
+      <!-- inline modal for rename & tag editing -->
+      <div id="modal-backdrop" class="modal-backdrop" hidden>
+        <form id="modal-form" class="modal-card">
+          <h3 id="modal-title">Edit</h3>
+          <p id="modal-desc"></p>
+          <div id="modal-tags-list" class="modal-tags" hidden></div>
+          <input id="modal-input" autocomplete="off" spellcheck="false" />
+          <div id="modal-err" class="msg err"></div>
+          <div class="modal-actions">
+            <button id="modal-cancel" type="button">Cancel</button>
+            <button id="modal-save" type="submit" class="primary">Save</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- right-click context menu -->
+      <div id="ctx-menu" class="ctx-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-action="copy">
+          <span data-icon="copy"></span><span class="ctx-copy-label">Copy image</span>
+        </button>
+        <button type="button" role="menuitem" data-action="copy-file">
+          <span data-icon="file"></span><span class="ctx-copy-file-label">Copy as file</span>
+        </button>
+        <button type="button" role="menuitem" data-action="favorite">
+          <span data-icon="star"></span><span class="ctx-fav-label">Add to favorites</span>
+        </button>
+        <button type="button" role="menuitem" data-action="tags">
+          <span data-icon="tag"></span>Edit tags…
+        </button>
+        <button type="button" role="menuitem" data-action="rename">
+          <span data-icon="edit"></span>Rename…
+        </button>
+        <button type="button" role="menuitem" data-action="reveal">
+          <span data-icon="folderOpen"></span>Show in folder
+        </button>
+        <div class="ctx-sep"></div>
+        <button type="button" role="menuitem" class="danger" data-action="delete">
+          <span data-icon="trash"></span><span class="ctx-delete-label">Delete</span>
+        </button>
+      </div>
+
+      <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
