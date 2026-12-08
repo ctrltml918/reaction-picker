@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag (for example v1.0.0)"
+        required: true
+        default: "v1.0.0"
 
 permissions:
   contents: write
@@ -23,6 +28,46 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Verify updater signing configuration
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw "TAURI_SIGNING_PRIVATE_KEY is missing. Add the updater private key to repository Settings -> Secrets and variables -> Actions."
+          }
+
+      - name: Generate changelog
+        id: changelog
+        shell: pwsh
+        run: |
+          $currentTag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          $previousTag = git tag --merged HEAD --sort=-creatordate |
+            Where-Object { $_ -ne $currentTag } |
+            Select-Object -First 1
+
+          if ($previousTag) {
+            $range = "$previousTag..$currentTag"
+            $heading = "Changes since $previousTag"
+          } else {
+            $range = "HEAD"
+            $heading = "Changes"
+          }
+
+          $commits = git log $range --pretty=format:"- %s ([%h](https://github.com/${{ github.repository }}/commit/%H))"
+          if ([string]::IsNullOrWhiteSpace($commits)) {
+            $commits = "- Initial release"
+          }
+
+          $changelog = "## $heading`n`n$commits"
+          $delimiter = "CHANGELOG_" + [guid]::NewGuid().ToString("N")
+          "changelog<<$delimiter" >> $env:GITHUB_OUTPUT
+          $changelog >> $env:GITHUB_OUTPUT
+          "$delimiter" >> $env:GITHUB_OUTPUT
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -64,7 +109,14 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Reaction Picker v__VERSION__"
-          releaseBody: "See the changelog for details. Windows builds are currently unsigned; SmartScreen may prompt on first run."
-          releaseDraft: true
+          releaseBody: |
+            ${{ steps.changelog.outputs.changelog }}
+
+            ## Downloads
+            - NSIS installer (`.exe`) - recommended for most users
+            - MSI installer (`.msi`) - suitable for enterprise deployment
+
+            Windows builds are currently unsigned, so SmartScreen may prompt on first launch.
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
