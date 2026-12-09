@@ -504,11 +504,9 @@ export function initPickerView() {
   const applySidebarState = (collapsed: boolean) => {
     sidebar.classList.toggle("collapsed", collapsed);
     sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
-    if (collapsed) {
-      setIcon(sidebarToggleIcon, "chevronRight");
-    } else {
-      setIcon(sidebarToggleIcon, "chevronLeft");
-    }
+    // When collapsed, show chevronRight (">") to indicate "open sidebar"
+    // When expanded, show chevronLeft ("<") to indicate "close sidebar"
+    setIcon(sidebarToggleIcon, collapsed ? "chevronRight" : "chevronLeft");
   };
 
   applySidebarState(store.get().preferences.sidebar_collapsed);
