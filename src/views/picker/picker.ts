@@ -11,6 +11,7 @@ import { api } from "../../core/tauri";
 import { applyAppearanceToDocument } from "../../core/theme";
 import { showToast } from "../../core/toast";
 import { Preferences, Reaction } from "../../core/types";
+import { setIcon } from "../../icons";
 import { scoreReaction } from "../../fuzzy";
 import { initCommandBar, syncThemeButtonIcon } from "./commandbar";
 import { initFilters, renderSidebar, syncFilterControls } from "./filters";
@@ -493,6 +494,32 @@ export function initPickerView() {
     onFilterChanged: () => applyFilters(),
     onSortChanged: handleSortChange,
   });
+
+  // Sidebar toggle
+  const sidebar = document.getElementById("picker-sidebar")!;
+  const sidebarToggle = document.getElementById("sidebar-toggle")!;
+  const sidebarToggleIcon = sidebarToggle.querySelector(".sidebar-toggle-icon") as HTMLElement;
+
+  // Apply initial collapsed state from preferences
+  const applySidebarState = (collapsed: boolean) => {
+    sidebar.classList.toggle("collapsed", collapsed);
+    sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+    if (collapsed) {
+      setIcon(sidebarToggleIcon, "chevronRight");
+    } else {
+      setIcon(sidebarToggleIcon, "chevronLeft");
+    }
+  };
+
+  applySidebarState(store.get().preferences.sidebar_collapsed);
+
+  sidebarToggle.onclick = async () => {
+    const nextCollapsed = !store.get().preferences.sidebar_collapsed;
+    const nextPrefs = { ...store.get().preferences, sidebar_collapsed: nextCollapsed };
+    store.set({ preferences: nextPrefs });
+    applySidebarState(nextCollapsed);
+    await api.setPreferences(nextPrefs).catch(() => {});
+  };
 
   document.getElementById("onboarding-dismiss")!.onclick = () => {
     document.getElementById("onboarding")!.hidden = true;

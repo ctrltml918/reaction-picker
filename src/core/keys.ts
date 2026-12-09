@@ -181,5 +181,11 @@ export function initKeyboardShortcuts() {
         api.hidePicker();
       }
     }
+
+    // Ctrl+Shift+V to paste last copied reaction image
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      api.pasteLastReaction();
+    }
   });
 }

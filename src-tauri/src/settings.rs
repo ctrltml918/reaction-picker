@@ -111,6 +111,12 @@ pub struct Preferences {
     pub sort_mode: String, // "recent" | "most_used" | "alpha"
     pub hold_preview_delay_ms: u32,
 
+    // Sidebar
+    pub sidebar_collapsed: bool,
+
+    // Auto-paste
+    pub last_copied_reaction_path: Option<String>,
+
     // Advanced / Updates
     pub auto_check_updates: bool,
     pub update_channel: String, // "stable" | "beta"
@@ -158,6 +164,10 @@ impl Default for Preferences {
 
             sort_mode: "recent".to_string(),
             hold_preview_delay_ms: 0,
+
+            sidebar_collapsed: false,
+
+            last_copied_reaction_path: None,
 
             auto_check_updates: true,
             update_channel: "stable".to_string(),

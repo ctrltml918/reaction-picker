@@ -52,6 +52,12 @@ export type Preferences = {
   sort_mode: "recent" | "most_used" | "alpha";
   hold_preview_delay_ms: number;
 
+  // Sidebar
+  sidebar_collapsed: boolean;
+
+  // Auto-paste
+  last_copied_reaction_path: string | null;
+
   // Advanced / Updates
   auto_check_updates: boolean;
   update_channel: "stable" | "beta";
@@ -97,6 +103,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
 
   sort_mode: "recent",
   hold_preview_delay_ms: 0,
+
+  sidebar_collapsed: false,
+
+  last_copied_reaction_path: null,
 
   auto_check_updates: true,
   update_channel: "stable",

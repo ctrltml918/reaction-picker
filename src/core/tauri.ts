@@ -347,6 +347,11 @@ export const api = {
     await invoke("copy_images_as_files", { paths });
   },
 
+  async pasteLastReaction(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke("paste_last_reaction");
+  },
+
   async revealInFolder(path: string): Promise<void> {
     if (!isTauriRuntime()) return;
     await invoke("reveal_in_folder", { path });

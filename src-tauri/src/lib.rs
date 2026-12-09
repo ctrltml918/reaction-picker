@@ -41,6 +41,7 @@ use tauri_plugin_opener::OpenerExt;
 use watcher::FolderWatcher;
 
 const DEFAULT_HOTKEY: &str = "ctrl+shift+space";
+const PASTE_LAST_HOTKEY: &str = "ctrl+shift+v";
 // Default window size; keep in sync with tauri.conf.json
 const WIN_W: f64 = 720.0;
 const WIN_H: f64 = 560.0;
@@ -327,6 +328,9 @@ fn set_hotkey(app: AppHandle, combo: String) -> Result<(), String> {
         return Err(e);
     }
 
+    // Re-register paste last hotkey
+    let _ = register_hotkey(&app, PASTE_LAST_HOTKEY);
+
     let state = app.state::<AppState>();
     state.recording.store(false, Ordering::SeqCst);
     let mut s = lock_settings(&state);
@@ -342,6 +346,7 @@ fn set_hotkey_recording(app: AppHandle, recording: bool) {
     let _ = app.global_shortcut().unregister_all();
     if !recording {
         let _ = register_hotkey(&app, &current_hotkey(&app));
+        let _ = register_hotkey(&app, PASTE_LAST_HOTKEY);
     }
 }
 
@@ -990,6 +995,15 @@ fn copy_image(app: AppHandle, path: String) -> Result<(), String> {
         .write_image(&Image::new_owned(rgba.into_raw(), w, h))
         .map_err(|e| e.to_string())?;
     mark_reaction_used(&app, &path);
+    
+    // Save the last copied reaction path for auto-paste feature
+    {
+        let state = app.state::<AppState>();
+        let mut s = lock_settings(&state);
+        s.preferences.last_copied_reaction_path = Some(path.clone());
+        save_settings(&app, &s);
+    }
+    
     Ok(())
 }
 
@@ -1020,6 +1034,15 @@ fn copy_images_as_files(app: AppHandle, paths: Vec<String>) -> Result<(), String
     {
         copy_files_list_to_clipboard(&clean_files)?;
         mark_reactions_used(&app, &paths);
+        
+        // Save the last copied reaction path for auto-paste feature
+        if let Some(first_path) = paths.first() {
+            let state = app.state::<AppState>();
+            let mut s = lock_settings(&state);
+            s.preferences.last_copied_reaction_path = Some(first_path.clone());
+            save_settings(&app, &s);
+        }
+        
         return Ok(());
     }
 
@@ -1029,7 +1052,40 @@ fn copy_images_as_files(app: AppHandle, paths: Vec<String>) -> Result<(), String
             .into_iter()
             .next()
             .ok_or_else(|| "no images selected".to_string())?;
+        
+        // Save the last copied reaction path for auto-paste feature
+        let state = app.state::<AppState>();
+        let mut s = lock_settings(&state);
+        s.preferences.last_copied_reaction_path = Some(first.clone());
+        save_settings(&app, &s);
+        
         copy_image(app, first)
+    }
+}
+
+#[tauri::command]
+fn paste_last_reaction(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let s = lock_settings(&state);
+    
+    let Some(last_path) = &s.preferences.last_copied_reaction_path else {
+        return Err("No reaction has been copied yet".into());
+    };
+    
+    // Validate the path is still accessible
+    let roots = enabled_root_paths(&s);
+    let (_root, file) = validate_inside_roots(&roots, last_path)?;
+    let clean = strip_unc_prefix(&file);
+    
+    #[cfg(target_os = "windows")]
+    {
+        copy_files_list_to_clipboard(&[clean])?;
+        return Ok(());
+    }
+    
+    #[cfg(not(target_os = "windows"))]
+    {
+        copy_image(app, last_path.clone())
     }
 }
 
@@ -1362,9 +1418,15 @@ pub fn run() {
         ))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
+                .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        toggle(app);
+                        let shortcut_str = shortcut.to_string();
+                        if shortcut_str == PASTE_LAST_HOTKEY {
+                            // Trigger paste last reaction
+                            let _ = app.emit("paste-last-reaction", ());
+                        } else {
+                            toggle(app);
+                        }
                     }
                 })
                 .build(),
@@ -1456,6 +1518,11 @@ pub fn run() {
             if register_hotkey(&handle, &current_hotkey(&handle)).is_err() {
                 let _ = register_hotkey(&handle, DEFAULT_HOTKEY);
             }
+            
+            // Register paste last reaction hotkey
+            if register_hotkey(&handle, PASTE_LAST_HOTKEY).is_err() {
+                eprintln!("Failed to register paste last reaction hotkey");
+            }
 
             if let Some(win) = app.get_webview_window("main") {
                 if let Some((w, h)) = initial_win_size {
@@ -1479,6 +1546,7 @@ pub fn run() {
             copy_image,
             copy_image_as_file,
             copy_images_as_files,
+            paste_last_reaction,
             reveal_in_folder,
             import_reactions,
             paste_reaction_from_clipboard,

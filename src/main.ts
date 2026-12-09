@@ -96,6 +96,10 @@ async function bootstrap() {
     syncThemeButtonIcon();
   });
 
+  await api.listenEvent("paste-last-reaction", () => {
+    api.pasteLastReaction();
+  });
+
   await api.onWindowFocusChanged((focused) => {
     if (focused && store.get().view === "picker" && !isModalOpen()) {
       document.getElementById("q")?.focus();
