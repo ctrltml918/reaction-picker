@@ -12,13 +12,14 @@
     <title>Reaction Picker</title>
   </head>
   <body class="dark-theme">
+    <a href="#main-view" class="skip-link">Skip to picker</a>
     <div id="panel">
       <!-- main picker view -->
       <div id="main-view">
         <header class="command-row" data-tauri-drag-region>
           <div class="command-brand" data-tauri-drag-region>
             <img id="app-logo-img" class="app-glyph" alt="" width="20" height="20" />
-            <span class="app-title" data-tauri-drag-region>Reaction Picker</span>
+            <span class="app-title">Reaction Picker</span>
           </div>
 
           <div class="search">
@@ -54,6 +55,14 @@
               type="button"
               aria-label="Open settings"
               data-icon="settings"
+            ></button>
+            <button
+              id="pin-window"
+              class="pin-window-btn"
+              type="button"
+              aria-label="Pin window (keep open after copy)"
+              data-icon="pushpin"
+              hidden
             ></button>
             <button
               id="cmd-more"
@@ -167,6 +176,9 @@
             <button id="status-shortcuts" type="button" class="status-hint-btn">
               <span id="status-hint">Enter to copy · ? shortcuts</span>
             </button>
+            <span id="status-busy" class="status-busy" hidden aria-label="Loading">
+              <span class="spinner"></span>
+            </span>
           </div>
         </footer>
       </div>

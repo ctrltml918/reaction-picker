@@ -55,6 +55,9 @@ export type Preferences = {
   // Sidebar
   sidebar_collapsed: boolean;
 
+    // Auto-pin window - keeps window open after copy for batch pasting
+    auto_pin_window: boolean;
+
   // Auto-paste
   last_copied_reaction_path: string | null;
 
@@ -90,6 +93,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   card_labels: "hover",
   show_badge_gif: true,
   show_badge_use_count: true,
+  auto_pin_window: false,
   show_badge_folder: false,
   show_badge_tags: false,
 

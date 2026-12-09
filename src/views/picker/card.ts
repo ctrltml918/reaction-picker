@@ -112,6 +112,18 @@ export function createCard(): HTMLElement {
   starBtn.tabIndex = -1;
   setIcon(starBtn, "star", false);
 
+  // Number badges for keyboard navigation (1-9 when holding Alt/Ctrl)
+  const numBadge = document.createElement("span");
+  numBadge.className = "tile-num-badge";
+  numBadge.textContent = "1";
+  numBadge.setAttribute("aria-label", "Press 1 to copy");
+  numBadge.style.cssText = "position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--text-on-accent); font-size: 10px; font-weight: 600; display: none; justify-content: center; align-items: center;";
+
+  // Gradient scrim behind label for readability on bright images
+  const labelScrim = document.createElement("div");
+  labelScrim.className = "tile-label-scrim";
+  labelScrim.style.cssText = "position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); pointer-events: none;";
+
   const overlay = document.createElement("div");
   overlay.className = "tile-overlay";
 
@@ -122,7 +134,7 @@ export function createCard(): HTMLElement {
   tagsRow.className = "tile-tags";
 
   overlay.append(label, tagsRow);
-  media.append(ambient, scrim, img, badges, checkBtn, starBtn, overlay);
+  media.append(ambient, scrim, img, badges, checkBtn, starBtn, numBadge, labelScrim, overlay);
   el.append(media);
 
   return el;
@@ -165,6 +177,7 @@ export function updateCard(
   el.classList.toggle("sel", isSelected);
   el.classList.toggle("multi", isMulti);
   el.setAttribute("aria-selected", String(isSelected || isMulti));
+  el.setAttribute("aria-label", `${r.name}, ${r.file_name}`);
 
   const dirText = [r.root_name, r.rel_dir].filter(Boolean).join(" / ");
   const tipParts = [dirText ? `${dirText} / ${r.file_name}` : r.file_name];

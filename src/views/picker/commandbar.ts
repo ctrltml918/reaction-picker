@@ -19,6 +19,7 @@ export function initCommandBar(callbacks: CommandBarCallbacks) {
   const themeBtn = document.getElementById("theme") as HTMLButtonElement;
   const gearBtn = document.getElementById("gear") as HTMLButtonElement;
   const moreBtn = document.getElementById("cmd-more") as HTMLButtonElement;
+  const pinBtn = document.getElementById("pin-window") as HTMLButtonElement | null;
 
   setTooltip(clearBtn, "Clear search");
   setTooltip(gearBtn, "Settings (Ctrl+,)");
@@ -45,6 +46,18 @@ export function initCommandBar(callbacks: CommandBarCallbacks) {
   gearBtn.onclick = () => {
     callbacks.onOpenSettings();
   };
+
+  if (pinBtn) {
+    const prefs = store.get().preferences;
+    pinBtn.hidden = true;
+    pinBtn.classList.toggle("pinned", prefs.auto_pin_window);
+    pinBtn.setAttribute("aria-label", prefs.auto_pin_window ? "Unpin window" : "Pin window (keep open after copy)");
+    pinBtn.onclick = () => {
+      store.set({ preferences: { ...prefs, auto_pin_window: !prefs.auto_pin_window } });
+      pinBtn.classList.toggle("pinned", !prefs.auto_pin_window);
+      pinBtn.setAttribute("aria-label", !prefs.auto_pin_window ? "Unpin window" : "Pin window (keep open after copy)");
+    };
+  }
 
   moreBtn.onclick = (ev) => {
     ev.stopPropagation();

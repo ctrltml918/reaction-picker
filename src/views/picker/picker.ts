@@ -53,6 +53,39 @@ function getCardCallbacks() {
   };
 }
 
+export function initSidebarToggle() {
+  const sidebar = document.getElementById("picker-sidebar") as HTMLElement;
+  const toggleBtn = document.getElementById("sidebar-toggle") as HTMLButtonElement;
+  const pinnedBtn = document.querySelector(".pin-window-btn") as HTMLButtonElement | null;
+
+  let isCollapsed = store.get().preferences.sidebar_collapsed;
+
+  function toggleSidebar() {
+    isCollapsed = !isCollapsed;
+    store.set({ preferences: { ...store.get().preferences, sidebar_collapsed: isCollapsed } });
+    sidebar.classList.toggle("collapsed", isCollapsed);
+    toggleBtn.setAttribute("aria-expanded", String(!isCollapsed));
+    if (pinnedBtn) {
+      pinnedBtn.style.display = isCollapsed ? "none" : "flex";
+    }
+  }
+
+  toggleBtn.onclick = toggleSidebar;
+
+  // Handle window resize to recalculate layout
+  window.addEventListener("resize", () => {
+    if (isCollapsed) {
+      sidebar.style.width = "0";
+      sidebar.style.opacity = "0";
+      sidebar.style.pointerEvents = "none";
+    } else {
+      sidebar.style.width = "";
+      sidebar.style.opacity = "";
+      sidebar.style.pointerEvents = "";
+    }
+  });
+}
+
 function updateEmptyAndMeta() {
   const { all, shown, query, scope, folderFilter, activeTag } = store.get();
   const grid = document.getElementById("grid")!;
@@ -132,6 +165,12 @@ export function updateStatusBar() {
   } else {
     selWrap.hidden = true;
     hint.hidden = false;
+  }
+
+  // Update busy indicator
+  const busyEl = document.getElementById("status-busy");
+  if (busyEl) {
+    busyEl.hidden = !store.get().busy;
   }
 }
 

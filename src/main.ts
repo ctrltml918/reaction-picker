@@ -11,7 +11,7 @@ import { SystemAppearance } from "./core/types";
 import { checkForUpdates, consumeDeferredUpdateNotice, downloadAndInstallUpdate } from "./core/updater";
 import { hydrateIcons } from "./icons";
 import { syncThemeButtonIcon } from "./views/picker/commandbar";
-import { checkOnboarding, initPickerView, loadImages } from "./views/picker/picker";
+import { checkOnboarding, initPickerView, loadImages, initSidebarToggle } from "./views/picker/picker";
 import { hidePreview } from "./views/picker/preview";
 import { setOpenSettingsCallback } from "./views/picker/picker";
 import { closeSettings, initSettingsView, openSettings } from "./views/settings/settings";
@@ -49,6 +49,7 @@ async function onPickerShown() {
   await syncAppearanceAndPrefs();
   await checkOnboarding();
   await loadImages();
+    initSidebarToggle();
   q.focus();
 }
 

@@ -49,6 +49,14 @@ function ensureDialog() {
       if (errEl) errEl.textContent = String(err);
     }
   };
+
+  // Escape key closes modal
+  backdropEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeModal();
+    }
+  });
 }
 
 export function isModalOpen(): boolean {

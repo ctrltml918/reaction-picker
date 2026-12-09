@@ -8,6 +8,25 @@
   display: none !important;
 }
 
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 6px;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-14);
+  font-weight: 600;
+  text-decoration: none;
+  z-index: 1000;
+  transition: top 0.2s;
+}
+
+.skip-link:focus {
+  top: 6px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

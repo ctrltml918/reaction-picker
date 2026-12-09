@@ -106,4 +106,6 @@ body.high-contrast.light-theme {
   --text-primary: #000000;
   --text-secondary: #000000;
   --text-tertiary: #00009f;
+  --focus-outer: #000000;
+  --focus-inner: #ffffff;
 }

@@ -89,6 +89,13 @@ export function initKeyboardShortcuts() {
       return;
     }
 
+    // Ctrl+W closes the picker (standard Windows shortcut)
+    if ((e.ctrlKey || e.metaKey) && e.key === "w") {
+      e.preventDefault();
+      api.hidePicker();
+      return;
+    }
+
     // ? opens keyboard cheat sheet when search box is empty or unfocused
     if (e.key === "?" && (document.activeElement !== q || q.value.length === 0)) {
       e.preventDefault();
