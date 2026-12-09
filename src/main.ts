@@ -15,6 +15,7 @@ import { checkOnboarding, initPickerView, loadImages } from "./views/picker/pick
 import { hidePreview } from "./views/picker/preview";
 import { setOpenSettingsCallback } from "./views/picker/picker";
 import { closeSettings, initSettingsView, openSettings } from "./views/settings/settings";
+import { initWidget } from "./views/widget/widget";
 import appLogoUrl from "./assets/app-logo.png";
 
 async function syncAppearanceAndPrefs() {
@@ -76,6 +77,13 @@ async function bootstrap() {
   });
 
   initKeyboardShortcuts();
+
+  // Initialize floating widget if enabled
+  const prefs = store.get().preferences;
+  if (prefs.widget_enabled) {
+    initWidget();
+    api.widgetCreate().catch((e) => console.warn("Widget create failed:", e));
+  }
 
   await api.listenEvent("picker-shown", () => {
     onPickerShown();

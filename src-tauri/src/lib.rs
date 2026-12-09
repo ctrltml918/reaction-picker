@@ -4,7 +4,7 @@ mod settings;
 mod watcher;
 
 use appearance::{apply_window_material, get_system_appearance, SystemAppearance};
-use image::ImageFormat;
+use image::{GenericImageView, ImageFormat};
 use library::{
     cache_is_valid, cleanup_orphaned_thumbs, detect_overlapping_roots,
     folder_display_name, generate_thumbnail, is_gif_path, is_supported_image, now_unix_secs,
@@ -867,6 +867,146 @@ fn set_reaction_tags(
     Ok(normalized)
 }
 
+// ---------- auto-tagging commands ----------
+
+#[tauri::command]
+fn auto_tag_reaction(app: AppHandle, path: String) -> Result<Vec<String>, String> {
+    let roots = {
+        let state = app.state::<AppState>();
+        let s = lock_settings(&state);
+        enabled_root_paths(&s)
+    };
+    let (_root, file) = validate_inside_roots(&roots, &path)?;
+    let confidence = {
+        let state = app.state::<AppState>();
+        let s = lock_settings(&state);
+        s.preferences.auto_tag_confidence
+    };
+
+    let suggestions = suggest_tags_for_image(&file, confidence as u32);
+
+    let state = app.state::<AppState>();
+    let mut s = lock_settings(&state);
+    if !suggestions.is_empty() {
+        let existing = s.tags.get(&path).cloned().unwrap_or_default();
+        let merged: Vec<String> = existing
+            .iter()
+            .chain(suggestions.iter())
+            .cloned()
+            .collect::<HashSet<String>>()
+            .into_iter()
+            .collect();
+        s.tags.insert(path, merged.clone());
+        save_settings(&app, &s);
+    }
+    Ok(suggestions)
+}
+
+#[tauri::command]
+fn auto_tag_all(app: AppHandle) -> Result<usize, String> {
+    let confidence = {
+        let state = app.state::<AppState>();
+        let s = lock_settings(&state);
+        s.preferences.auto_tag_confidence
+    };
+
+    let entries = get_scanned_entries(&app);
+    let state = app.state::<AppState>();
+    let mut s = lock_settings(&state);
+
+    let mut tagged_count = 0usize;
+    for entry in entries.iter() {
+        if s.tags.contains_key(&entry.path) {
+            continue;
+        }
+        let suggestions = suggest_tags_for_image(Path::new(&entry.path), confidence as u32);
+        if !suggestions.is_empty() {
+            s.tags.insert(entry.path.clone(), suggestions);
+            tagged_count += 1;
+        }
+    }
+
+    if tagged_count > 0 {
+        save_settings(&app, &s);
+        invalidate_scan_cache(&app);
+        let _ = app.emit("reactions-updated", ());
+    }
+    Ok(tagged_count)
+}
+
+fn suggest_tags_for_image(path: &Path, confidence: u32) -> Vec<String> {
+    let mut tags: Vec<String> = Vec::new();
+
+    let img = match image::open(path) {
+        Ok(img) => img,
+        Err(_) => return tags,
+    };
+
+    let (w, h) = img.dimensions();
+    let rgba = img.to_rgba8();
+
+    // Simple heuristic tagging based on image properties
+    // Aspect ratio tags
+    if w > h * 2 {
+        tags.push("wide".to_string());
+    } else if h > w * 2 {
+        tags.push("tall".to_string());
+    } else if (w as f64 / h as f64).abs() < 0.15 {
+        tags.push("square".to_string());
+    }
+
+    // Dominant color analysis (sample center region)
+    let cx = w / 2;
+    let cy = h / 2;
+    let sample_size = ((w.min(h) / 4).max(1)) as u32;
+    let mut r_sum: u32 = 0;
+    let mut g_sum: u32 = 0;
+    let mut b_sum: u32 = 0;
+    let mut count: u32 = 0;
+
+    for y in cy.saturating_sub(sample_size / 2)..(cy + sample_size / 2).min(h) {
+        for x in cx.saturating_sub(sample_size / 2)..(cx + sample_size / 2).min(w) {
+            let pixel = rgba.get_pixel(x, y);
+            r_sum += pixel[0] as u32;
+            g_sum += pixel[1] as u32;
+            b_sum += pixel[2] as u32;
+            count += 1;
+        }
+    }
+
+    if count > 0 {
+        let r_avg = r_sum / count;
+        let g_avg = g_sum / count;
+        let b_avg = b_sum / count;
+
+        // Color-based tags
+        if r_avg > 200 && g_avg < 100 && b_avg < 100 {
+            tags.push("red".to_string());
+        } else if r_avg < 100 && g_avg > 200 && b_avg < 100 {
+            tags.push("green".to_string());
+        } else if r_avg < 100 && g_avg < 100 && b_avg > 200 {
+            tags.push("blue".to_string());
+        } else if r_avg > 200 && g_avg > 200 && b_avg < 100 {
+            tags.push("yellow".to_string());
+        } else if r_avg > 200 && g_avg < 150 && b_avg > 200 {
+            tags.push("purple".to_string());
+        } else if r_avg < 80 && g_avg < 80 && b_avg < 80 {
+            tags.push("dark".to_string());
+        } else if r_avg > 200 && g_avg > 200 && b_avg > 200 {
+            tags.push("bright".to_string());
+        }
+    }
+
+    // Size-based tags
+    if w > 1920 || h > 1920 {
+        tags.push("high-res".to_string());
+    } else if w < 400 && h < 400 {
+        tags.push("small".to_string());
+    }
+
+    tags
+}
+
 #[tauri::command]
 fn list_reactions(
     app: AppHandle,
@@ -1365,6 +1505,137 @@ fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+// ---------- floating widget commands ----------
+
+#[tauri::command]
+fn widget_create(app: AppHandle) -> Result<(), String> {
+    if app.get_webview_window("widget").is_some() {
+        return Ok(());
+    }
+
+    let prefs = {
+        let state = app.state::<AppState>();
+        let s = lock_settings(&state);
+        s.preferences.clone()
+    };
+
+    let size = 48.0 * (prefs.widget_scale as f64 / 100.0);
+
+    let win = tauri::WebviewWindowBuilder::new(&app, "widget", tauri::WebviewUrl::App("widget/index.html".into()))
+        .title("Reaction Picker Widget")
+        .inner_size(size, size)
+        .min_inner_size(size, size)
+        .max_inner_size(size, size)
+        .decorations(false)
+        .transparent(true)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible(false)
+        .resizable(false)
+        .focused(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    // Position the widget based on saved preference
+    position_widget(&app, &win, &prefs.widget_position);
+
+    Ok(())
+}
+
+fn position_widget(app: &AppHandle, win: &tauri::WebviewWindow, position: &str) {
+    let placed = (|| -> Option<()> {
+        let mon = app.primary_monitor().ok()??;
+        let area = mon.work_area();
+        let scale = mon.scale_factor();
+        let (win_w, win_h) = win
+            .outer_size()
+            .map(|sz| (sz.width as f64, sz.height as f64))
+            .unwrap_or((48.0 * scale, 48.0 * scale));
+
+        let margin = 16.0 * scale;
+        let area_x = area.position.x as f64;
+        let area_y = area.position.y as f64;
+        let area_w = area.size.width as f64;
+        let area_h = area.size.height as f64;
+
+        let x = match position {
+            "top-left" => area_x + margin,
+            "top-right" => area_x + area_w - win_w - margin,
+            "bottom-left" => area_x + margin,
+            "bottom-right" => area_x + area_w - win_w - margin,
+            _ => area_x + area_w - win_w - margin,
+        };
+        let y = match position {
+            "top-left" => area_y + margin,
+            "top-right" => area_y + margin,
+            "bottom-left" => area_y + area_h - win_h - margin,
+            "bottom-right" => area_y + area_h - win_h - margin,
+            _ => area_y + area_h - win_h - margin,
+        };
+
+        win.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32)).ok()
+    })();
+    if placed.is_none() {
+        let _ = win.center();
+    }
+}
+
+#[tauri::command]
+fn widget_show(app: AppHandle) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("widget") else {
+        return Err("Widget window not found".into());
+    };
+    let _ = win.show();
+    let _ = win.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn widget_hide(app: AppHandle) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("widget") else {
+        return Err("Widget window not found".into());
+    };
+    let _ = win.hide();
+    Ok(())
+}
+
+#[tauri::command]
+fn widget_toggle(app: AppHandle) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("widget") else {
+        return Err("Widget window not found".into());
+    };
+    if win.is_visible().unwrap_or(false) {
+        let _ = win.hide();
+    } else {
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn widget_set_position(app: AppHandle, position: String) -> Result<(), String> {
+    let valid = matches!(
+        position.as_str(),
+        "top-left" | "top-right" | "bottom-left" | "bottom-right"
+    );
+    if !valid {
+        return Err("Invalid widget position".into());
+    }
+
+    {
+        let state = app.state::<AppState>();
+        let mut s = lock_settings(&state);
+        s.preferences.widget_position = position.clone();
+        save_settings(&app, &s);
+    }
+
+    if let Some(win) = app.get_webview_window("widget") {
+        position_widget(&app, &win, &position);
+    }
+    Ok(())
+}
+
 // ---------- tray ----------
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -1571,6 +1842,8 @@ pub fn run() {
             set_autostart,
             toggle_favorite,
             set_reaction_tags,
+            auto_tag_reaction,
+            auto_tag_all,
             set_theme,
             get_system_appearance_cmd,
             get_preferences,
@@ -1586,7 +1859,12 @@ pub fn run() {
             clear_usage_history,
             open_config_dir,
             open_cache_dir,
-            quit_app
+            quit_app,
+            widget_create,
+            widget_show,
+            widget_hide,
+            widget_toggle,
+            widget_set_position
         ])
         .run(tauri::generate_context!())
         .expect("error running app");

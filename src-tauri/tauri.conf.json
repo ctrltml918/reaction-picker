@@ -27,6 +27,19 @@
         "minHeight": 420,
         "shadow": true,
         "center": true
+      },
+      {
+        "label": "widget",
+        "title": "Reaction Picker Widget",
+        "width": 48,
+        "height": 48,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "focus": false
       }
     ],
     "security": {

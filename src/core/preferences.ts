@@ -41,6 +41,11 @@ export function normalizeClientPreferences(
   );
   merged.custom_accent = normalizeHexColor(merged.custom_accent);
 
+  merged.widget_opacity = Math.max(20, Math.min(100, Math.round(merged.widget_opacity)));
+  merged.widget_scale = Math.max(50, Math.min(200, Math.round(merged.widget_scale)));
+
+  merged.auto_tag_confidence = Math.max(0, Math.min(100, Math.round(merged.auto_tag_confidence)));
+
   if (
     merged.compact_max_edge !== 480 &&
     merged.compact_max_edge !== 720 &&

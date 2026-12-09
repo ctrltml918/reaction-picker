@@ -117,6 +117,17 @@ pub struct Preferences {
     // Auto-paste
     pub last_copied_reaction_path: Option<String>,
 
+    // Floating widget
+    pub widget_enabled: bool,
+    pub widget_position: String, // "top-left" | "top-right" | "bottom-left" | "bottom-right"
+    pub widget_opacity: u8,      // 20..=100
+    pub widget_scale: u32,       // 50..=200
+
+    // Auto-tagging
+    pub auto_tag_enabled: bool,
+    pub auto_tag_confidence: u8, // 0..=100
+    pub auto_tag_on_import: bool,
+
     // Advanced / Updates
     pub auto_check_updates: bool,
     pub update_channel: String, // "stable" | "beta"
@@ -168,6 +179,15 @@ impl Default for Preferences {
             sidebar_collapsed: false,
 
             last_copied_reaction_path: None,
+
+            widget_enabled: false,
+            widget_position: "bottom-right".to_string(),
+            widget_opacity: 90,
+            widget_scale: 100,
+
+            auto_tag_enabled: false,
+            auto_tag_confidence: 65,
+            auto_tag_on_import: true,
 
             auto_check_updates: true,
             update_channel: "stable".to_string(),

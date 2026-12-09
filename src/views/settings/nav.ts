@@ -12,6 +12,8 @@ export const SETTINGS_CATEGORIES: Array<{
   { id: "grid", label: "Grid", icon: "mosaic" },
   { id: "copy", label: "Copy & Clipboard", icon: "copy" },
   { id: "shortcuts", label: "Shortcuts", icon: "keyboard" },
+  { id: "widget", label: "Widget", icon: "desktop" },
+  { id: "autotag", label: "Auto-Tag", icon: "image" },
   { id: "advanced", label: "Advanced", icon: "wrench" },
   { id: "about", label: "About", icon: "info" },
 ];
