@@ -32,6 +32,31 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
+      - name: Set application version from release tag
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $encoding = [System.Text.UTF8Encoding]::new($false)
+
+          $tauriConfigPath = "src-tauri/tauri.conf.json"
+          $tauriConfig = [System.IO.File]::ReadAllText($tauriConfigPath)
+          $tauriVersionPattern = '(?m)^\s*"version":\s*"[^"]+",'
+          if (-not [regex]::IsMatch($tauriConfig, $tauriVersionPattern)) {
+            throw "Could not find the Tauri version in $tauriConfigPath."
+          }
+          $tauriConfig = [regex]::Replace($tauriConfig, $tauriVersionPattern, ('  "version": "' + $version + '",'), 1)
+          [System.IO.File]::WriteAllText($tauriConfigPath, $tauriConfig, $encoding)
+
+          $cargoManifestPath = "src-tauri/Cargo.toml"
+          $cargoManifest = [System.IO.File]::ReadAllText($cargoManifestPath)
+          $cargoVersionPattern = '(?m)^version\s*=\s*"[^"]+"'
+          if (-not [regex]::IsMatch($cargoManifest, $cargoVersionPattern)) {
+            throw "Could not find the Cargo version in $cargoManifestPath."
+          }
+          $cargoManifest = [regex]::Replace($cargoManifest, $cargoVersionPattern, ('version = "' + $version + '"'), 1)
+          [System.IO.File]::WriteAllText($cargoManifestPath, $cargoManifest, $encoding)
+
       - name: Verify updater signing configuration
         shell: pwsh
         env:
