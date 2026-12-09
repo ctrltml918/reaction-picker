@@ -332,6 +332,17 @@ export const api = {
     return invoke<string[]>("set_reaction_tags", { path, tags });
   },
 
+  // ---------- Auto-tagging ----------
+  async autoTagReaction(path: string): Promise<string[]> {
+    if (!isTauriRuntime()) return [];
+    return invoke<string[]>("auto_tag_reaction", { path });
+  },
+
+  async autoTagAll(): Promise<number> {
+    if (!isTauriRuntime()) return 0;
+    return invoke<number>("auto_tag_all");
+  },
+
   async copyImage(path: string): Promise<void> {
     if (!isTauriRuntime()) return;
     await invoke("copy_image", { path });
@@ -491,6 +502,32 @@ export const api = {
   async quitApp(): Promise<void> {
     if (!isTauriRuntime()) return;
     await invoke("quit_app");
+  },
+
+  // ---------- Floating widget ----------
+  async widgetCreate(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke("widget_create");
+  },
+
+  async widgetShow(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke("widget_show");
+  },
+
+  async widgetHide(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke("widget_hide");
+  },
+
+  async widgetToggle(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke("widget_toggle");
+  },
+
+  async widgetSetPosition(position: string): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke("widget_set_position", { position });
   },
 
   async openFolderDialog(defaultPath?: string): Promise<string | null> {

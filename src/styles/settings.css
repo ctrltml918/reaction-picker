@@ -496,3 +496,32 @@ button.recording {
     grid-template-columns: 1fr;
   }
 }
+
+/* Indev branch banner */
+.indev-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: rgba(252, 209, 22, 0.12);
+  border: 1px solid rgba(252, 209, 22, 0.35);
+  color: var(--warning);
+  font-size: var(--text-12);
+  margin-bottom: var(--space-2);
+}
+
+.indev-banner [data-icon] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.indev-banner strong {
+  font-weight: 600;
+}
+
+.indev-banner span:last-child {
+  font-size: var(--text-12);
+  opacity: 0.9;
+}

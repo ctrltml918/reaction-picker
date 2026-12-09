@@ -18,6 +18,8 @@ import {
   cancelHotkeyRecording,
   renderShortcutsCards,
 } from "./cards/shortcuts";
+import { renderWidgetCards } from "./cards/widget";
+import { renderAutoTagCards } from "./cards/autotag";
 import { renderSettingsNav, SETTINGS_CATEGORIES } from "./nav";
 
 let onCloseSettingsCb: (() => void) | null = null;
@@ -72,6 +74,10 @@ async function renderCategoryCards(
       return renderShortcutsCards(prefs, applyAndPersistPrefs, () =>
         onHotkeyChangedCb?.()
       );
+    case "widget":
+      return renderWidgetCards(prefs, applyAndPersistPrefs);
+    case "autotag":
+      return renderAutoTagCards(prefs, applyAndPersistPrefs);
     case "advanced":
       return renderAdvancedCards(prefs, applyAndPersistPrefs, onLibChanged);
     case "about":
@@ -85,6 +91,16 @@ export async function renderSettingsContent() {
   const { settingsCategory, settingsQuery } = store.get();
   const body = document.getElementById("settings-content")!;
   const query = settingsQuery.trim().toLowerCase();
+
+  // Indev branch banner
+  const banner = document.createElement("div");
+  banner.className = "indev-banner";
+  banner.innerHTML = `
+    <span data-icon="warning"></span>
+    <strong>Development build (indev branch)</strong>
+    <span>This is an in-development branch. Bugs are expected — features may be incomplete or unstable.</span>
+  `;
+  body.appendChild(banner);
 
   renderSettingsNav(settingsCategory, query.length > 0, async (cat) => {
     store.set({ settingsCategory: cat, settingsQuery: "" });

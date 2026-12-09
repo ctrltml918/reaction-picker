@@ -58,6 +58,17 @@ export type Preferences = {
   // Auto-paste
   last_copied_reaction_path: string | null;
 
+  // Floating widget
+  widget_enabled: boolean;
+  widget_position: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  widget_opacity: number;
+  widget_scale: number;
+
+  // Auto-tagging
+  auto_tag_enabled: boolean;
+  auto_tag_confidence: number;
+  auto_tag_on_import: boolean;
+
   // Advanced / Updates
   auto_check_updates: boolean;
   update_channel: "stable" | "beta";
@@ -107,6 +118,15 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebar_collapsed: false,
 
   last_copied_reaction_path: null,
+
+  widget_enabled: false,
+  widget_position: "bottom-right",
+  widget_opacity: 90,
+  widget_scale: 100,
+
+  auto_tag_enabled: false,
+  auto_tag_confidence: 65,
+  auto_tag_on_import: true,
 
   auto_check_updates: true,
   update_channel: "stable",
@@ -171,6 +191,8 @@ export type SettingsCategory =
   | "grid"
   | "copy"
   | "shortcuts"
+  | "widget"
+  | "autotag"
   | "advanced"
   | "about";
 
