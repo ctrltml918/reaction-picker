@@ -3,6 +3,43 @@
 // @ts-expect-error Node types are intentionally not included in this project.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_PREFERENCES, Reaction } from "../core/types";
+import { createCard, updateCard } from "../views/picker/card";
+
+describe("Reaction card rendering", () => {
+  it("renders the label and tags without throwing", () => {
+    const card = createCard();
+    const reaction: Reaction = {
+      name: "test-reaction",
+      file_name: "test-reaction.png",
+      root_path: "C:\\reactions",
+      root_name: "Reactions",
+      rel_dir: "",
+      path: "C:\\reactions\\test-reaction.png",
+      thumb_path: null,
+      width: 100,
+      height: 100,
+      bytes: 1024,
+      is_gif: false,
+      favorite: false,
+      last_used: null,
+      use_count: 0,
+      tags: ["test"],
+    };
+
+    updateCard(card, reaction, 0, true, false, {
+      ...DEFAULT_PREFERENCES,
+      show_badge_tags: true,
+    }, [], {
+      onPick: () => {},
+      onToggleFavorite: () => {},
+      onOpenContextMenu: () => {},
+    });
+
+    expect(card.querySelector(".tile-label")?.textContent).toBe("test-reaction");
+    expect(card.querySelector(".tile-tags")?.textContent).toContain("#test");
+  });
+});
 
 describe("Search input spacing", () => {
   it("reserves icon and clear-button space and keeps the command-bar height", () => {

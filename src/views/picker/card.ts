@@ -195,7 +195,7 @@ export function updateCard(
   const folderBadge = badges.children[2] as HTMLElement;
   const checkBtn = media.children[4] as HTMLButtonElement;
   const starBtn = media.children[5] as HTMLButtonElement;
-  const overlay = media.children[6] as HTMLElement;
+  const overlay = media.children[8] as HTMLElement;
   const label = overlay.children[0] as HTMLElement;
   const tagsRow = overlay.children[1] as HTMLElement;
 
