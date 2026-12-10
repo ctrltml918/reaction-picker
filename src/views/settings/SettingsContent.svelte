@@ -126,6 +126,18 @@
     return preferences[key] as string | number | boolean;
   }
 
+  function sliderPercent(value: number, min: number, max: number): number {
+    return ((value - min) / (max - min)) * 100;
+  }
+
+  function updateSliderFill(event: Event, min: number, max: number) {
+    const input = event.currentTarget as HTMLInputElement;
+    input.style.setProperty(
+      "--slider-pct",
+      `${sliderPercent(Number(input.value), min, max)}%`,
+    );
+  }
+
   async function changeValue(key: PreferenceKey, value: string | number | boolean) {
     try {
       const nextValue = key === "compact_max_edge" && typeof value === "string" ? Number(value) : value;
@@ -181,6 +193,8 @@
                 <input type="range" class="fluent-slider" aria-label={control.label}
                   min={control.min} max={control.max} step={control.step}
                   value={Number(getValue(control.key))}
+                  style={`--slider-pct: ${sliderPercent(Number(getValue(control.key)), control.min, control.max)}%`}
+                  oninput={(event) => updateSliderFill(event, control.min, control.max)}
                   onchange={(event) => void changeValue(control.key, Number(event.currentTarget.value))} />
                 <span class="slider-value">{Number(getValue(control.key)) === 0 ? "Instant" : `${getValue(control.key)}${control.unit}`}</span>
               </div>

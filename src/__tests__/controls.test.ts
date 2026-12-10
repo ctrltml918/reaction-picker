@@ -127,6 +127,40 @@ describe("Svelte settings controls", () => {
     });
   });
 
+  it("moves the slider track fill with the Surface opacity thumb", async () => {
+    const previousState = store.get();
+    const target = document.createElement("div");
+    document.body.append(target);
+    store.set({
+      settingsCategory: "appearance",
+      settingsQuery: "",
+      preferences: { ...DEFAULT_PREFERENCES, backdrop_opacity: 75 },
+    });
+
+    const component = mount(SettingsContent, { target });
+    await tick();
+    const slider = target.querySelector<HTMLInputElement>(
+      'input[aria-label="Surface opacity"]',
+    )!;
+    expect(Number.parseFloat(slider.style.getPropertyValue("--slider-pct"))).toBeCloseTo(
+      ((75 - 30) / (100 - 30)) * 100,
+    );
+
+    slider.value = "90";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(Number.parseFloat(slider.style.getPropertyValue("--slider-pct"))).toBeCloseTo(
+      ((90 - 30) / (100 - 30)) * 100,
+    );
+
+    unmount(component);
+    target.remove();
+    store.set({
+      settingsCategory: previousState.settingsCategory,
+      settingsQuery: previousState.settingsQuery,
+      preferences: previousState.preferences,
+    });
+  });
+
   it("renders custom settings actions and searches across Svelte categories", async () => {
     const previousState = store.get();
     const target = document.createElement("div");
