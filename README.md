@@ -5,6 +5,8 @@
 A blazing-fast, desktop-native reaction image launcher for Windows.
 Summon it with a hotkey, search, click, paste. Done.
 
+![App Preview](https://github.com/ctrltml918/reaction-picker/blob/main/reaction-picker_ZBgAJCMrpl.png?raw=true)
+
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=for-the-badge&logo=windows11&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=for-the-badge&logo=tauri&logoColor=black)
 ![Rust](https://img.shields.io/badge/Rust-backend-CE422B?style=for-the-badge&logo=rust&logoColor=white)
