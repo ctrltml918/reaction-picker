@@ -934,7 +934,7 @@ fn auto_tag_all(app: AppHandle) -> Result<usize, String> {
     Ok(tagged_count)
 }
 
-fn suggest_tags_for_image(path: &Path, confidence: u32) -> Vec<String> {
+fn suggest_tags_for_image(path: &Path, _confidence: u32) -> Vec<String> {
     let mut tags: Vec<String> = Vec::new();
 
     let img = match image::open(path) {
