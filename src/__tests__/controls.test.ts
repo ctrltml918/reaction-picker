@@ -2,13 +2,19 @@
 
 // @ts-expect-error Node types are intentionally not included in this project.
 import { readFileSync } from "node:fs";
+import { mount, tick, unmount } from "svelte";
 import { describe, expect, it } from "vitest";
+import { store } from "../core/store";
 import { DEFAULT_PREFERENCES, Reaction } from "../core/types";
-import { createCard, updateCard } from "../views/picker/card";
+import { getDialog, isModalOpen, openInputModal, submitDialog } from "../components/dialog";
+import { closeDropdown, openDropdown } from "../components/dropdown";
+import ReactionGrid from "../views/picker/ReactionGrid.svelte";
+import DropdownHost from "../components/DropdownHost.svelte";
+import SettingsContent from "../views/settings/SettingsContent.svelte";
 
 describe("Reaction card rendering", () => {
-  it("renders the label and tags without throwing", () => {
-    const card = createCard();
+  it("renders the label and tags from Svelte state", () => {
+    const previousPreferences = store.get().preferences;
     const reaction: Reaction = {
       name: "test-reaction",
       file_name: "test-reaction.png",
@@ -27,17 +33,127 @@ describe("Reaction card rendering", () => {
       tags: ["test"],
     };
 
-    updateCard(card, reaction, 0, true, false, {
-      ...DEFAULT_PREFERENCES,
-      show_badge_tags: true,
-    }, [], {
-      onPick: () => {},
-      onToggleFavorite: () => {},
-      onOpenContextMenu: () => {},
+    store.set({
+      shown: [reaction],
+      sel: 0,
+      preferences: {
+        ...DEFAULT_PREFERENCES,
+        show_badge_tags: true,
+      },
     });
 
-    expect(card.querySelector(".tile-label")?.textContent).toBe("test-reaction");
-    expect(card.querySelector(".tile-tags")?.textContent).toContain("#test");
+    const target = document.createElement("div");
+    document.body.append(target);
+    const component = mount(ReactionGrid, { target });
+    expect(target.querySelector(".tile-label")?.textContent).toBe("test-reaction");
+    expect(target.querySelector(".tile-tags")?.textContent).toContain("#test");
+    unmount(component);
+    target.remove();
+    store.set({ shown: [], sel: 0, preferences: previousPreferences });
+  });
+});
+
+describe("Svelte dialog state", () => {
+  it("keeps a failed submission open and closes after success", async () => {
+    let attempts = 0;
+    openInputModal({
+      title: "Test",
+      desc: "Test dialog",
+      onSubmit: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("invalid value");
+      },
+    });
+
+    await submitDialog("value");
+    expect(isModalOpen()).toBe(true);
+    expect(getDialog()?.error).toContain("invalid value");
+
+    await submitDialog("value");
+    expect(isModalOpen()).toBe(false);
+  });
+});
+
+describe("Svelte dropdown host", () => {
+  it("renders a menu and closes it after selecting an item", async () => {
+    const anchor = document.createElement("button");
+    document.body.append(anchor);
+    const host = mount(DropdownHost, { target: document.body });
+    await tick();
+
+    let selected = "";
+    openDropdown(
+      anchor,
+      [{ type: "item", id: "sort-alpha", label: "A–Z" }],
+      (id) => (selected = id),
+    );
+    await tick();
+
+    expect(document.querySelector(".fluent-flyout")?.textContent).toContain("A–Z");
+    document.querySelector<HTMLButtonElement>(".flyout-item")?.click();
+    await tick();
+
+    expect(selected).toBe("sort-alpha");
+    expect(document.querySelector(".fluent-flyout")).toBeNull();
+    expect(anchor.getAttribute("aria-expanded")).toBe("false");
+    closeDropdown();
+    unmount(host);
+    anchor.remove();
+  });
+});
+
+describe("Svelte settings controls", () => {
+  it("renders the selected settings category from preferences", () => {
+    const previousState = store.get();
+    const target = document.createElement("div");
+    document.body.append(target);
+    store.set({
+      settingsCategory: "copy",
+      settingsQuery: "",
+      preferences: { ...DEFAULT_PREFERENCES },
+    });
+
+    const component = mount(SettingsContent, { target });
+    expect(target.querySelector(".settings-cat-heading")?.textContent).toBe("Copy & Clipboard");
+    expect(target.textContent).toContain("Default click action");
+    expect(target.textContent).toContain("Copy image");
+
+    unmount(component);
+    target.remove();
+    store.set({
+      settingsCategory: previousState.settingsCategory,
+      settingsQuery: previousState.settingsQuery,
+      preferences: previousState.preferences,
+    });
+  });
+
+  it("renders custom settings actions and searches across Svelte categories", async () => {
+    const previousState = store.get();
+    const target = document.createElement("div");
+    document.body.append(target);
+    store.set({
+      settingsCategory: "general",
+      settingsQuery: "",
+      preferences: { ...DEFAULT_PREFERENCES },
+    });
+
+    const component = mount(SettingsContent, { target });
+    await tick();
+    expect(target.textContent).toContain("Start with Windows");
+    expect(target.querySelector("#legacy-settings-content")).toBeNull();
+
+    store.set({ settingsQuery: "global shortcut" });
+    await tick();
+    expect(target.textContent).toContain("Global shortcut");
+    expect(target.textContent).toContain("Shortcuts");
+
+    unmount(component);
+    target.remove();
+    store.set({
+      settingsCategory: previousState.settingsCategory,
+      settingsQuery: previousState.settingsQuery,
+      preferences: previousState.preferences,
+    });
   });
 });
 

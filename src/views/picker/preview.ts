@@ -1,16 +1,30 @@
-import { resolveAssetUrl } from "../../core/tauri";
-import { Reaction } from "../../core/types";
+import type { Reaction } from "../../core/types";
+
+export type PreviewState = {
+  reaction: Reaction;
+  left: number;
+  top: number;
+};
+
+type PreviewListener = (preview: PreviewState | null) => void;
 
 let hoverTimer: number | undefined;
 let previewKeyActive = false;
+let preview: PreviewState | null = null;
+const listeners = new Set<PreviewListener>();
 
-function getEls() {
-  return {
-    overlay: document.getElementById("preview-overlay")!,
-    img: document.getElementById("preview-img") as HTMLImageElement,
-    title: document.getElementById("preview-title")!,
-    sub: document.getElementById("preview-sub")!,
-  };
+function publish() {
+  for (const listener of listeners) listener(preview);
+}
+
+export function getPreview(): PreviewState | null {
+  return preview;
+}
+
+export function subscribeToPreview(listener: PreviewListener): () => void {
+  listeners.add(listener);
+  listener(preview);
+  return () => listeners.delete(listener);
 }
 
 export function isPreviewKeyActive(): boolean {
@@ -29,45 +43,31 @@ export function clearPreviewHoverTimer() {
   }
 }
 
-export function showPreview(r: Reaction, anchorEl?: Element, fromKey = false) {
-  const { overlay, img, title, sub } = getEls();
+export function showPreview(reaction: Reaction, anchorEl?: Element, fromKey = false) {
   if (fromKey) previewKeyActive = true;
 
-  const src = resolveAssetUrl(r.path);
-  if (img.dataset.srcPath !== r.path) {
-    img.dataset.srcPath = r.path;
-    img.src = src;
-  }
-  title.textContent = r.name;
-
-  const metaParts: string[] = [];
-  const dirLabel = [r.root_name, r.rel_dir].filter(Boolean).join(" / ");
-  if (dirLabel) metaParts.push(dirLabel);
-  if (r.width > 1 && r.height > 1) metaParts.push(`${r.width}×${r.height}`);
-  if (r.is_gif) metaParts.push("GIF");
-  if (r.use_count > 0) metaParts.push(`${r.use_count}× used`);
-  if (r.tags.length > 0) metaParts.push(r.tags.map((t) => `#${t}`).join(" "));
-  sub.textContent = metaParts.join(" · ");
-  overlay.hidden = false;
-
-  const pw = 256;
-  const ph = 264;
+  const width = 256;
+  const height = 264;
+  let left: number;
+  let top: number;
   if (anchorEl) {
     const rect = anchorEl.getBoundingClientRect();
-    const placeRight = rect.right + 12 + pw <= window.innerWidth - 8;
-    const x = placeRight ? rect.right + 10 : Math.max(8, rect.left - pw - 10);
-    const y = Math.max(8, Math.min(rect.top, window.innerHeight - ph - 12));
-    overlay.style.left = `${Math.round(x)}px`;
-    overlay.style.top = `${Math.round(y)}px`;
+    const placeRight = rect.right + 12 + width <= window.innerWidth - 8;
+    left = placeRight ? rect.right + 10 : Math.max(8, rect.left - width - 10);
+    top = Math.max(8, Math.min(rect.top, window.innerHeight - height - 12));
   } else {
-    overlay.style.left = `${Math.max(8, Math.round((window.innerWidth - pw) / 2))}px`;
-    overlay.style.top = `${Math.max(8, Math.round((window.innerHeight - ph) / 2))}px`;
+    left = Math.max(8, Math.round((window.innerWidth - width) / 2));
+    top = Math.max(8, Math.round((window.innerHeight - height) / 2));
   }
+
+  preview = { reaction, left: Math.round(left), top: Math.round(top) };
+  publish();
 }
 
 export function hidePreview() {
   clearPreviewHoverTimer();
   previewKeyActive = false;
-  const { overlay } = getEls();
-  overlay.hidden = true;
+  if (preview === null) return;
+  preview = null;
+  publish();
 }

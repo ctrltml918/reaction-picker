@@ -1,40 +1,46 @@
-import { renderIcon } from "../icons";
+export type ToastItem = {
+  id: number;
+  message: string;
+  isError: boolean;
+  leaving: boolean;
+};
 
-let stackEl: HTMLElement | null = null;
+type ToastListener = (items: ToastItem[]) => void;
 
-function getStack(): HTMLElement {
-  if (!stackEl) {
-    stackEl = document.getElementById("toast-stack");
-  }
-  if (!stackEl) {
-    stackEl = document.createElement("div");
-    stackEl.id = "toast-stack";
-    stackEl.className = "toast-stack";
-    stackEl.setAttribute("role", "status");
-    stackEl.setAttribute("aria-live", "polite");
-    document.body.appendChild(stackEl);
-  }
-  return stackEl;
+let nextId = 0;
+let items: ToastItem[] = [];
+const listeners = new Set<ToastListener>();
+
+function publish() {
+  for (const listener of listeners) listener(items);
 }
 
-export function showToast(message: string, isErr = false) {
-  const stack = getStack();
-  const item = document.createElement("div");
-  item.className = "toast" + (isErr ? " err" : "");
-  const icon = document.createElement("span");
-  icon.className = "toast-icon";
-  icon.innerHTML = renderIcon(isErr ? "warning" : "info", false);
-  const text = document.createElement("span");
-  text.textContent = message;
-  item.append(icon, text);
-  stack.appendChild(item);
+export function getToasts(): ToastItem[] {
+  return items;
+}
 
-  while (stack.children.length > 4) {
-    stack.firstElementChild?.remove();
-  }
+export function subscribeToToasts(listener: ToastListener): () => void {
+  listeners.add(listener);
+  listener(items);
+  return () => listeners.delete(listener);
+}
+
+export function showToast(message: string, isError = false) {
+  const toast: ToastItem = {
+    id: ++nextId,
+    message,
+    isError,
+    leaving: false,
+  };
+  items = [...items, toast].slice(-4);
+  publish();
 
   window.setTimeout(() => {
-    item.classList.add("leaving");
-    window.setTimeout(() => item.remove(), 180);
+    items = items.map((item) => item.id === toast.id ? { ...item, leaving: true } : item);
+    publish();
+    window.setTimeout(() => {
+      items = items.filter((item) => item.id !== toast.id);
+      publish();
+    }, 180);
   }, 2400);
 }

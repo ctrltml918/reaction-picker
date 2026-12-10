@@ -7,25 +7,11 @@
     <link rel="stylesheet" href="/src/styles/themes.css" />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/widget.css" />
+    <link rel="stylesheet" href="/src/styles/toast.css" />
     <title>Reaction Picker Widget</title>
   </head>
   <body class="dark-theme">
-    <div id="widget-root">
-      <button id="widget-btn" class="widget-btn" type="button" aria-label="Open Reaction Picker">
-        <span data-icon="smile"></span>
-      </button>
-      <div id="widget-panel" class="widget-panel" hidden>
-        <div class="widget-header">
-          <span class="widget-title">Reactions</span>
-          <button id="widget-close" type="button" aria-label="Close" data-icon="dismiss"></button>
-        </div>
-        <div id="widget-grid" role="listbox" aria-label="Recent reactions"></div>
-        <div id="widget-empty" class="widget-empty" hidden>
-          <span data-icon="folder"></span>
-          <p>No reactions yet</p>
-        </div>
-      </div>
-    </div>
-    <script type="module" src="/src/views/widget/widget.ts"></script>
+    <div id="widget-app"></div>
+    <script type="module" src="/src/widget-main.ts"></script>
   </body>
 </html>

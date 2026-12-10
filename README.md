@@ -8,7 +8,8 @@ Summon it with a hotkey, search, click, paste. Done.
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=for-the-badge&logo=windows11&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=for-the-badge&logo=tauri&logoColor=black)
 ![Rust](https://img.shields.io/badge/Rust-backend-CE422B?style=for-the-badge&logo=rust&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-frontend-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Svelte](https://img.shields.io/badge/Svelte-frontend-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-typed%20logic-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 
 [**Features**](#features) · [**Quick Start**](#quick-start) · [**Search**](#search) · [**Controls**](#controls) · [**Development**](#development)
@@ -256,14 +257,14 @@ An existing tag can be republished by opening **Actions → Release → Run work
 
 ```mermaid
 flowchart LR
-    A["TypeScript Frontend - Vite"] <-->|Tauri commands & events| B["Rust Backend"]
+    A["Svelte + TypeScript Frontend - Vite"] <-->|Tauri commands & events| B["Rust Backend"]
     B --> C[("Reaction folder")]
     B --> D[("Config & cache")]
     B --> E["Windows clipboard"]
     B --> F["Hotkey & tray"]
 ```
 
-| Frontend (TypeScript) | Backend (Rust) |
+| Frontend (Svelte + TypeScript) | Backend (Rust) |
 | :--- | :--- |
 | Rendering the searchable grid | Recursive folder scanning |
 | Folder and tag filtering | Thumbnail generation and caching |
@@ -281,10 +282,11 @@ Settings are stored as JSON in the app config directory. Thumbnails live in the 
 .
 ├── src/
 │   ├── main.ts         # Application bootstrap and native events
+│   ├── App.svelte      # Main application view
 │   ├── core/           # Preferences, store, Tauri API, theme, and updater
-│   ├── components/     # Fluent dialogs, dropdowns, menus, and controls
+│   ├── components/     # Svelte hosts and shared UI state
 │   ├── layout/         # Mosaic, justified, and spatial navigation
-│   ├── views/          # Picker and settings views
+│   ├── views/          # Svelte picker, widget, and settings views
 │   ├── styles/         # Tokens, themes, and component styles
 │   ├── fuzzy.ts        # Fuzzy/subsequence search and tag scoring
 │   └── icons.ts        # Fluent inline SVG icon system
@@ -307,7 +309,7 @@ Settings are stored as JSON in the app config directory. Thumbnails live in the 
 | Tool | Role |
 | :--- | :--- |
 | [Tauri 2](https://v2.tauri.app/) | Native desktop shell |
-| [Vanilla TypeScript](https://www.typescriptlang.org/) | Lightweight frontend |
+| [Svelte](https://svelte.dev/) + [TypeScript](https://www.typescriptlang.org/) | Reactive frontend and typed application logic |
 | [Vite](https://vite.dev/) | Dev server and production builds |
 | [Rust](https://www.rust-lang.org/) | Filesystem and clipboard logic |
 | [image](https://crates.io/crates/image) | Decoding and resizing |
@@ -327,6 +329,6 @@ Settings are stored as JSON in the app config directory. Thumbnails live in the 
 
 ---
 
-**Made with Rust and TypeScript**
+**Made with Rust, Svelte, and TypeScript**
 
 If Reaction Picker saves you time, consider leaving a star on the repo.

@@ -19,7 +19,7 @@ import { clearMultiSelection } from "../views/picker/selection";
 import {
   handleHotkeyRecorderKey,
   isHotkeyRecording,
-} from "../views/settings/cards/shortcuts";
+} from "./hotkey-recorder";
 import { closeSettings, openSettings } from "../views/settings/settings";
 import { store } from "./store";
 import { api } from "./tauri";

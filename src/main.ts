@@ -1,22 +1,26 @@
+import { mount } from "svelte";
+import App from "./App.svelte";
 import { closeModal, isModalOpen } from "./components/dialog";
 import { closeDropdown } from "./components/dropdown";
 import { closeContextMenu } from "./components/menu";
-import { initTooltips } from "./components/tooltip";
+import DropdownHost from "./components/DropdownHost.svelte";
 import { initKeyboardShortcuts } from "./core/keys";
 import { store } from "./core/store";
+import { setDropOverlayVisible } from "./core/dropOverlay";
 import { api } from "./core/tauri";
 import { applyAppearanceToDocument } from "./core/theme";
 import { showToast } from "./core/toast";
 import { SystemAppearance } from "./core/types";
 import { checkForUpdates, consumeDeferredUpdateNotice, downloadAndInstallUpdate } from "./core/updater";
 import { hydrateIcons } from "./icons";
-import { syncThemeButtonIcon } from "./views/picker/commandbar";
-import { checkOnboarding, initPickerView, loadImages, initSidebarToggle } from "./views/picker/picker";
+import { checkOnboarding, initPickerView, loadImages } from "./views/picker/picker";
 import { hidePreview } from "./views/picker/preview";
 import { setOpenSettingsCallback } from "./views/picker/picker";
 import { closeSettings, initSettingsView, openSettings } from "./views/settings/settings";
-import { initWidget } from "./views/widget/widget";
 import appLogoUrl from "./assets/app-logo.png";
+
+mount(App, { target: document.getElementById("app")! });
+mount(DropdownHost, { target: document.body });
 
 async function syncAppearanceAndPrefs() {
   const [prefs, sys] = await Promise.all([
@@ -25,7 +29,6 @@ async function syncAppearanceAndPrefs() {
   ]);
   store.set({ preferences: prefs, systemAppearance: sys });
   applyAppearanceToDocument(prefs, sys);
-  syncThemeButtonIcon();
 }
 
 async function onPickerShown() {
@@ -33,7 +36,7 @@ async function onPickerShown() {
   closeDropdown();
   if (isModalOpen()) closeModal();
   hidePreview();
-  document.getElementById("drop-overlay")!.hidden = true;
+  setDropOverlayVisible(false);
   await closeSettings();
 
   const q = document.getElementById("q") as HTMLInputElement;
@@ -50,7 +53,6 @@ async function onPickerShown() {
   await checkOnboarding();
   try {
     await loadImages();
-    initSidebarToggle();
   } catch (err) {
     showToast(`Failed to load reactions: ${err}`, true);
   }
@@ -62,7 +64,6 @@ async function bootstrap() {
   if (logoImg) logoImg.src = appLogoUrl;
 
   hydrateIcons();
-  initTooltips();
 
   initPickerView();
   initSettingsView({
@@ -82,13 +83,6 @@ async function bootstrap() {
   });
 
   initKeyboardShortcuts();
-
-  // Initialize floating widget if enabled
-  const prefs = store.get().preferences;
-  if (prefs.widget_enabled) {
-    initWidget();
-    api.widgetCreate().catch((e) => console.warn("Widget create failed:", e));
-  }
 
   await api.listenEvent("picker-shown", () => {
     onPickerShown();
@@ -110,7 +104,6 @@ async function bootstrap() {
   await api.listenEvent<SystemAppearance>("system-appearance-changed", (sys) => {
     store.set({ systemAppearance: sys });
     applyAppearanceToDocument(store.get().preferences, sys);
-    syncThemeButtonIcon();
   });
 
   await api.listenEvent("paste-last-reaction", () => {
@@ -124,6 +117,9 @@ async function bootstrap() {
   });
 
   await onPickerShown();
+  if (store.get().preferences.widget_enabled) {
+    api.widgetCreate().catch((error) => showToast(`Widget failed to start: ${error}`, true));
+  }
 
   // Silent update check 4 seconds after startup if enabled; never interrupts active picker
   window.setTimeout(() => {

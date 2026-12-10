@@ -7,22 +7,12 @@ import {
 import { closeDropdown } from "../../components/dropdown";
 import { closeContextMenu, openContextMenuAt } from "../../components/menu";
 import { store } from "../../core/store";
+import { setDropOverlayVisible } from "../../core/dropOverlay";
 import { api } from "../../core/tauri";
-import { applyAppearanceToDocument } from "../../core/theme";
 import { showToast } from "../../core/toast";
 import { Preferences, Reaction } from "../../core/types";
-import { setIcon } from "../../icons";
 import { scoreReaction } from "../../fuzzy";
-import { initCommandBar, syncThemeButtonIcon } from "./commandbar";
-import { initFilters, renderSidebar, syncFilterControls } from "./filters";
-import {
-  announceLive,
-  getCardElement,
-  initGridObservers,
-  pruneCardCache,
-  renderGrid,
-  syncGridSelection,
-} from "./grid";
+import { announceLive, getCardElement } from "./grid";
 import { hidePreview } from "./preview";
 import { clearMultiSelection, getActiveImportRoot } from "./selection";
 
@@ -43,47 +33,6 @@ export function setOpenSettingsCallback(cb: () => void) {
 
 function getSearchInput(): HTMLInputElement {
   return document.getElementById("q") as HTMLInputElement;
-}
-
-function getCardCallbacks() {
-  return {
-    onPick: (r: Reaction, el: HTMLElement, asFile: boolean) => pick(r, el, asFile),
-    onToggleFavorite: (r: Reaction) => toggleFavorite(r),
-    onOpenContextMenu: (r: Reaction, x: number, y: number) => openCardContextMenu(r, x, y),
-  };
-}
-
-export function initSidebarToggle() {
-  const sidebar = document.getElementById("picker-sidebar") as HTMLElement;
-  const toggleBtn = document.getElementById("sidebar-toggle") as HTMLButtonElement;
-  const pinnedBtn = document.querySelector(".pin-window-btn") as HTMLButtonElement | null;
-
-  let isCollapsed = store.get().preferences.sidebar_collapsed;
-
-  function toggleSidebar() {
-    isCollapsed = !isCollapsed;
-    store.set({ preferences: { ...store.get().preferences, sidebar_collapsed: isCollapsed } });
-    sidebar.classList.toggle("collapsed", isCollapsed);
-    toggleBtn.setAttribute("aria-expanded", String(!isCollapsed));
-    if (pinnedBtn) {
-      pinnedBtn.style.display = isCollapsed ? "none" : "flex";
-    }
-  }
-
-  toggleBtn.onclick = toggleSidebar;
-
-  // Handle window resize to recalculate layout
-  window.addEventListener("resize", () => {
-    if (isCollapsed) {
-      sidebar.style.width = "0";
-      sidebar.style.opacity = "0";
-      sidebar.style.pointerEvents = "none";
-    } else {
-      sidebar.style.width = "";
-      sidebar.style.opacity = "";
-      sidebar.style.pointerEvents = "";
-    }
-  });
 }
 
 function updateEmptyAndMeta() {
@@ -233,11 +182,6 @@ export function applyFilters(keepSelectionOn?: string) {
 
   updateEmptyAndMeta();
   updateStatusBar();
-  renderSidebar({
-    onFilterChanged: () => applyFilters(),
-    onSortChanged: handleSortChange,
-  });
-  renderGrid(getCardCallbacks(), true);
   announceLive(
     nextShown.length === 0
       ? "No reactions match the current filter."
@@ -253,8 +197,6 @@ export async function loadImages(keepSelectionOn?: string, forceRescan = false) 
   ]);
 
   const validPaths = new Set(reactions.map((r) => r.path));
-  pruneCardCache(validPaths);
-
   const nextMulti = store.get().multiSel.filter((p) => validPaths.has(p));
   const ff = store.get().folderFilter;
   const folderStillExists =
@@ -267,11 +209,10 @@ export async function loadImages(keepSelectionOn?: string, forceRescan = false) 
     folderFilter: folderStillExists ? ff : { rootPath: null, relDir: null },
   });
 
-  syncFilterControls();
   applyFilters(keepSelectionOn);
 }
 
-async function handleSortChange(mode: Preferences["sort_mode"]) {
+export async function changeSortMode(mode: Preferences["sort_mode"]) {
   const saved = (await api.setSortMode(mode).catch(() => mode)) as Preferences["sort_mode"];
   const prefs = { ...store.get().preferences, sort_mode: saved };
   store.set({ preferences: prefs });
@@ -521,7 +462,6 @@ export function clearAllPickerFilters() {
     folderFilter: { rootPath: null, relDir: null },
     activeTag: null,
   });
-  syncFilterControls();
   applyFilters();
   q.focus();
 }
@@ -530,59 +470,6 @@ export function initPickerView() {
   setModalCloseFocus(() => {
     if (store.get().view === "picker") getSearchInput().focus();
   });
-
-  initGridObservers();
-
-  initCommandBar({
-    onSearchChange: () => applyFilters(),
-    onOpenSettings: () => openSettingsCallback?.(),
-    onRefresh: async () => {
-      try {
-        await loadImages(store.get().shown[store.get().sel]?.path, true);
-      } catch (err) {
-        showToast(`Failed to refresh library: ${err}`, true);
-      }
-    },
-    onThemeCycle: async () => {
-      const order: Array<Preferences["theme_mode"]> = ["system", "dark", "light"];
-      const curr = store.get().preferences.theme_mode;
-      const next = order[(order.indexOf(curr) + 1) % order.length];
-      const nextPrefs = { ...store.get().preferences, theme_mode: next };
-      store.set({ preferences: nextPrefs });
-      applyAppearanceToDocument(nextPrefs, store.get().systemAppearance);
-      syncThemeButtonIcon();
-      await api.setTheme(next).catch(() => {});
-    },
-  });
-
-  initFilters({
-    onFilterChanged: () => applyFilters(),
-    onSortChanged: handleSortChange,
-  });
-
-  // Sidebar toggle
-  const sidebar = document.getElementById("picker-sidebar")!;
-  const sidebarToggle = document.getElementById("sidebar-toggle")!;
-  const sidebarToggleIcon = sidebarToggle.querySelector(".sidebar-toggle-icon") as HTMLElement;
-
-  // Apply initial collapsed state from preferences
-  const applySidebarState = (collapsed: boolean) => {
-    sidebar.classList.toggle("collapsed", collapsed);
-    sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
-    // When collapsed, show chevronRight (">") to indicate "open sidebar"
-    // When expanded, show chevronLeft ("<") to indicate "close sidebar"
-    setIcon(sidebarToggleIcon, collapsed ? "chevronRight" : "chevronLeft");
-  };
-
-  applySidebarState(store.get().preferences.sidebar_collapsed);
-
-  sidebarToggle.onclick = async () => {
-    const nextCollapsed = !store.get().preferences.sidebar_collapsed;
-    const nextPrefs = { ...store.get().preferences, sidebar_collapsed: nextCollapsed };
-    store.set({ preferences: nextPrefs });
-    applySidebarState(nextCollapsed);
-    await api.setPreferences(nextPrefs).catch(() => {});
-  };
 
   document.getElementById("onboarding-dismiss")!.onclick = () => {
     document.getElementById("onboarding")!.hidden = true;
@@ -607,7 +494,6 @@ export function initPickerView() {
   // Re-sync grid selection and status bar whenever selection changes
   store.subscribe((state, prev) => {
     if (state.view === "picker" && (state.sel !== prev.sel || state.multiSel !== prev.multiSel)) {
-      syncGridSelection();
       updateStatusBar();
     }
   });
@@ -620,15 +506,14 @@ export function initPickerView() {
   });
 
   // Drag-and-drop import (uses active filtered root if one is selected, else default import root)
-  const dropOverlay = document.getElementById("drop-overlay")!;
   api.onDragDrop(async (payload) => {
     if (store.get().view !== "picker") return;
     if (payload.type === "enter" || payload.type === "over") {
-      dropOverlay.hidden = false;
+      setDropOverlayVisible(true);
     } else if (payload.type === "leave") {
-      dropOverlay.hidden = true;
+      setDropOverlayVisible(false);
     } else if (payload.type === "drop") {
-      dropOverlay.hidden = true;
+      setDropOverlayVisible(false);
       if (!payload.paths.length) return;
       try {
         const imported = await api.importReactions(payload.paths, getActiveImportRoot());
