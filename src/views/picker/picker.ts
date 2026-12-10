@@ -275,12 +275,20 @@ async function handleSortChange(mode: Preferences["sort_mode"]) {
   const saved = (await api.setSortMode(mode).catch(() => mode)) as Preferences["sort_mode"];
   const prefs = { ...store.get().preferences, sort_mode: saved };
   store.set({ preferences: prefs });
-  await loadImages(store.get().shown[store.get().sel]?.path);
+  try {
+    await loadImages(store.get().shown[store.get().sel]?.path);
+  } catch (err) {
+    showToast(`Failed to reload reactions: ${err}`, true);
+  }
 }
 
 export async function toggleFavorite(r: Reaction) {
   await api.toggleFavorite(r.path);
-  await loadImages(r.path);
+  try {
+    await loadImages(r.path);
+  } catch (err) {
+    showToast(`Failed to reload reactions: ${err}`, true);
+  }
 }
 
 async function toggleFavoriteBatch(targets: Reaction[]) {
@@ -290,7 +298,11 @@ async function toggleFavoriteBatch(targets: Reaction[]) {
       await api.toggleFavorite(item.path);
     }
   }
-  await loadImages(targets[0]?.path);
+  try {
+    await loadImages(targets[0]?.path);
+  } catch (err) {
+    showToast(`Failed to reload reactions: ${err}`, true);
+  }
   showToast(
     allFav
       ? `Removed ${targets.length} from favorites`
@@ -447,7 +459,11 @@ export function openCardContextMenu(r: Reaction, x: number, y: number) {
           onSave: async (combined) => {
             await api.setReactionTags(primary.path, combined);
             showToast("Tags saved");
-            await loadImages(primary.path);
+            try {
+              await loadImages(primary.path);
+            } catch (err) {
+              showToast(`Failed to reload reactions: ${err}`, true);
+            }
           },
         });
       } else if (action === "rename") {
@@ -460,7 +476,11 @@ export function openCardContextMenu(r: Reaction, x: number, y: number) {
           onSubmit: async (val) => {
             const newPath = await api.renameReaction(primary.path, val);
             showToast("Reaction renamed");
-            await loadImages(newPath, true);
+            try {
+              await loadImages(newPath, true);
+            } catch (err) {
+              showToast(`Failed to reload reactions: ${err}`, true);
+            }
           },
         });
       } else if (action === "reveal") {
@@ -516,7 +536,13 @@ export function initPickerView() {
   initCommandBar({
     onSearchChange: () => applyFilters(),
     onOpenSettings: () => openSettingsCallback?.(),
-    onRefresh: () => loadImages(store.get().shown[store.get().sel]?.path, true),
+    onRefresh: async () => {
+      try {
+        await loadImages(store.get().shown[store.get().sel]?.path, true);
+      } catch (err) {
+        showToast(`Failed to refresh library: ${err}`, true);
+      }
+    },
     onThemeCycle: async () => {
       const order: Array<Preferences["theme_mode"]> = ["system", "dark", "light"];
       const curr = store.get().preferences.theme_mode;

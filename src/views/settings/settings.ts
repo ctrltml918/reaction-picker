@@ -56,7 +56,11 @@ async function renderCategoryCards(
 ): Promise<HTMLElement[]> {
   const prefs = store.get().preferences;
   const onLibChanged = async () => {
-    await loadImages(undefined, true);
+    try {
+      await loadImages(undefined, true);
+    } catch (err) {
+      showToast(`Failed to reload reactions: ${err}`, true);
+    }
   };
 
   switch (cat) {
@@ -199,7 +203,11 @@ export function initSettingsView(opts: {
     applyAppearanceToDocument(defaults, store.get().systemAppearance);
     syncThemeButtonIcon();
     await renderSettingsContent();
-    await loadImages(undefined, true);
+        try {
+          await loadImages(undefined, true);
+        } catch (err) {
+          showToast(`Failed to reload reactions: ${err}`, true);
+        }
     showToast("Settings reset to defaults");
   };
 
@@ -228,7 +236,11 @@ export function initSettingsView(opts: {
         applyAppearanceToDocument(imported, store.get().systemAppearance);
         syncThemeButtonIcon();
         await renderSettingsContent();
-        await loadImages(undefined, true);
+          try {
+            await loadImages(undefined, true);
+          } catch (err) {
+            showToast(`Failed to reload reactions: ${err}`, true);
+          }
         showToast("Settings imported");
       },
     });

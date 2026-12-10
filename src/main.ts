@@ -48,8 +48,12 @@ async function onPickerShown() {
 
   await syncAppearanceAndPrefs();
   await checkOnboarding();
-  await loadImages();
+  try {
+    await loadImages();
     initSidebarToggle();
+  } catch (err) {
+    showToast(`Failed to load reactions: ${err}`, true);
+  }
   q.focus();
 }
 
@@ -94,9 +98,13 @@ async function bootstrap() {
     openSettings();
   });
 
-  await api.listenEvent("reactions-updated", () => {
+  await api.listenEvent("reactions-updated", async () => {
     const currentPath = store.get().shown[store.get().sel]?.path;
-    loadImages(currentPath);
+      try {
+        await loadImages(currentPath);
+      } catch (err) {
+        showToast(`Failed to reload reactions: ${err}`, true);
+      }
   });
 
   await api.listenEvent<SystemAppearance>("system-appearance-changed", (sys) => {
