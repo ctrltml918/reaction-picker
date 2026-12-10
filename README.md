@@ -1,9 +1,8 @@
 # Reaction Picker
 
-## Find the perfect reaction. Paste it anywhere. Get back to the conversation.
+## Summon. Search. Paste. Characters retrieved.
 
-A blazing-fast, desktop-native reaction image launcher for Windows.
-Summon it with a hotkey, search, click, paste. Done.
+A blazing-fast, desktop-native reaction image launcher for Windows. Pull up your favorite images, stickers, GIFs, and memes from anywhere with a single hotkey. Fuzzy search, instant preview, copy to clipboard — then vanish back into the system tray.
 
 ![App Preview](https://github.com/ctrltml918/reaction-picker/blob/main/reaction-picker_ZBgAJCMrpl.png?raw=true)
 
@@ -22,7 +21,7 @@ Summon it with a hotkey, search, click, paste. Done.
 
 **Reaction Picker** keeps your favorite images, stickers, GIFs, and memes in one searchable tray app.
 
-Hit a global shortcut from anywhere, find the right reaction with fuzzy search or tags, and copy it straight to your clipboard in one click. The window pops up near your cursor, floats above other apps, and vanishes the moment you copy or click away.
+Summon it from anywhere with a global shortcut, find the right reaction with fuzzy search or tags, and copy it to your clipboard in a single click. The window floats above other apps and disappears the moment you copy or click away.
 
 > **No tabbing, no file explorer, no digging through folders.** Just *summon → search → paste*.
 
@@ -30,7 +29,7 @@ Hit a global shortcut from anywhere, find the right reaction with fuzzy search o
 
 ## Features
 
-### Speed
+### Velocity
 - **Global shortcut** to summon or hide the picker from anywhere
 - **Fuzzy search** across names, folders, and tags
 - **Cached thumbnails** keep huge libraries snappy
@@ -50,23 +49,22 @@ Hit a global shortcut from anywhere, find the right reaction with fuzzy search o
 - **GIFs preserved** when copying
 - **Compact mode** resizes static images to 720 px
 
-### Polish
-- **Previews**: hover or hold **Space** / **F3**
-- **Drag-and-drop** import
+### Polish & Integration
+- **Previews**: hover or hold **Space** / **F3** for a live peek
+- **Drag-and-drop** import images directly into the library
 - **Clipboard import** saves pasted images automatically
-- **Dark & light** themes with acrylic window effect
+- **Dark & light** themes with an acrylic window effect that adapts to your Windows theme
 
 ### Supported formats
 
-| Format | Extensions |
+| Format support | Extensions |
 | :--- | :--- |
 | PNG | `.png` |
 | JPEG | `.jpg` `.jpeg` |
 | WebP | `.webp` |
 | GIF | `.gif` |
 
-> [!NOTE]
-> GIFs are always preserved when copying. Compact copy mode only resizes **static** PNG, JPEG, and WebP images.
+> **NOTE:** GIFs are always preserved when copying. Compact copy mode only resizes **static** PNG, JPEG, and WebP images — animated GIFs pass through unchanged.
 
 ---
 
@@ -322,11 +320,11 @@ Settings are stored as JSON in the app config directory. Thumbnails live in the 
 
 ## Pro tips
 
-- **Name files naturally.** Search fuzzy-matches filenames and subsequences.
-- **Use subfolders** to get handy folder chips.
+- **Name files naturally.** The fuzzy matcher searches filenames and subsequences — no exact text needed.
+- **Use subfolders** to get handy folder chips appear automatically in the picker.
 - **Tag concepts** that aren't in the filename, like `#approval`, `#sad`, or `#surprised`.
-- **Use compact copy mode** for static images headed to chat apps.
-- **GIFs copy as files** on Windows so the animation survives.
+- **Use compact copy mode** for static images headed to chat apps — they'll resize to 720 px.
+- **GIFs copy as files** on Windows so the animation survives the trip.
 - **Ctrl/Shift + click** to copy multiple reactions in one go.
 
 ---
