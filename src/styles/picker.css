@@ -159,7 +159,7 @@
 
 .sidebar-toggle {
   position: absolute;
-  right: -12px;
+  left: 174px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 10;
@@ -174,7 +174,7 @@
   justify-content: center;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-decel), color var(--dur-fast) var(--ease-decel), right var(--dur-normal) var(--ease-decel);
+  transition: background-color var(--dur-fast) var(--ease-decel), color var(--dur-fast) var(--ease-decel), left var(--dur-normal) var(--ease-decel);
 }
 
 .sidebar-toggle:hover {
