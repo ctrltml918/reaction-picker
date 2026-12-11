@@ -401,7 +401,14 @@ pub fn unique_dest_path(dest_dir: &Path, file_name: &str) -> PathBuf {
 }
 
 pub fn sanitize_file_stem(raw_name: &str, original_ext: Option<&str>) -> Result<String, String> {
-    let mut trimmed = raw_name.trim().to_string();
+    // Check for trailing dot or space BEFORE trimming (Windows doesn't allow these)
+    // Only trim leading whitespace for this check to preserve trailing dot/space
+    let leading_trimmed = raw_name.trim_start();
+    if leading_trimmed.ends_with('.') || leading_trimmed.ends_with(' ') {
+        return Err("File name cannot end with a dot or space.".into());
+    }
+
+    let mut trimmed = leading_trimmed.trim_end().to_string();
     if let Some(ext) = original_ext {
         let suffix = format!(".{ext}");
         if trimmed.len() > suffix.len() {
@@ -418,6 +425,20 @@ pub fn sanitize_file_stem(raw_name: &str, original_ext: Option<&str>) -> Result<
     if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
         return Err("File name cannot be empty.".into());
     }
+
+    // Reject Windows reserved DOS device names (case-insensitive, base name before first '.')
+    // CON, PRN, AUX, NUL, COM1-9, LPT1-9, plus COM0/LPT0
+    const RESERVED_NAMES: &[&str] = &[
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        "COM0", "LPT0",
+    ];
+    let base_name = trimmed.split('.').next().unwrap_or(trimmed.as_str());
+    if RESERVED_NAMES.iter().any(|&r| base_name.eq_ignore_ascii_case(r)) {
+        return Err("File name is reserved by the system.".into());
+    }
+
     const FORBIDDEN: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
     if trimmed.chars().any(|c| c.is_control() || FORBIDDEN.contains(&c)) {
         return Err("File name contains invalid characters.".into());
@@ -729,5 +750,41 @@ mod tests {
         let second = unique_dest_path(&dir, "cat.png");
         assert_eq!(second, dir.join("cat (1).png"));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sanitize_file_stem_rejects_windows_reserved_and_trailing() {
+        // Windows reserved names (case-insensitive, base name before first '.')
+        assert!(sanitize_file_stem("CON", None).is_err());
+        assert!(sanitize_file_stem("con", None).is_err());
+        assert!(sanitize_file_stem("NUL", None).is_err());
+        assert!(sanitize_file_stem("nul", None).is_err());
+        assert!(sanitize_file_stem("COM1", None).is_err());
+        assert!(sanitize_file_stem("com1", None).is_err());
+        assert!(sanitize_file_stem("COM9", None).is_err());
+        assert!(sanitize_file_stem("LPT1", None).is_err());
+        assert!(sanitize_file_stem("LPT9", None).is_err());
+        assert!(sanitize_file_stem("COM0", None).is_err());
+        assert!(sanitize_file_stem("LPT0", None).is_err());
+        assert!(sanitize_file_stem("PRN", None).is_err());
+        assert!(sanitize_file_stem("AUX", None).is_err());
+
+        // Reserved names with extensions
+        assert!(sanitize_file_stem("con.png", Some("png")).is_err());
+        assert!(sanitize_file_stem("nul.txt", Some("txt")).is_err());
+        assert!(sanitize_file_stem("com1.tar.gz", Some("gz")).is_err());
+
+        // Trailing dot and space
+        assert!(sanitize_file_stem("cat.", Some("png")).is_err());
+        assert!(sanitize_file_stem("cat ", Some("png")).is_err());
+        assert!(sanitize_file_stem("my file.", None).is_err());
+        assert!(sanitize_file_stem("my file ", None).is_err());
+
+        // Valid names that should pass
+        assert!(sanitize_file_stem("console", None).is_ok());
+        assert!(sanitize_file_stem("my_nul_cat", None).is_ok());
+        assert!(sanitize_file_stem("my_com1_log", None).is_ok());
+        assert!(sanitize_file_stem("cat", None).is_ok());
+        assert!(sanitize_file_stem("my.file", None).is_ok());
     }
 }

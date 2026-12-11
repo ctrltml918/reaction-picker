@@ -499,9 +499,9 @@ export function clearAllPickerFilters() {
 }
 
 export function initPickerView() {
-  setModalCloseFocus(() => {
-    if (store.get().view === "picker") getSearchInput().focus();
-  });
+  // Per-modal focus restoration is now handled in dialog.ts
+  // No need for picker-specific close focus callback
+  setModalCloseFocus(() => {});
 
   document.getElementById("onboarding-dismiss")!.onclick = () => {
     document.getElementById("onboarding")!.hidden = true;

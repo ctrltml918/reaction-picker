@@ -12,6 +12,7 @@ export default defineConfig(() => ({
     conditions: ["browser"],
   },
   test: {
+    environment: "jsdom",
     server: {
       deps: {
         inline: ["svelte"],

@@ -1392,7 +1392,34 @@ fn rename_reaction(app: AppHandle, path: String, new_name: String) -> Result<Str
         let _ = fs::remove_file(thumbs_dir(&app).join(key));
     }
 
-    fs::rename(&file, &new_file_canon).map_err(|e| e.to_string())?;
+    // On Windows NTFS, case-only renames fail because source and destination
+    // resolve to the same file case-insensitively. Use a two-step rename via
+    // a temporary filename in the same directory.
+    let rename_result = if case_only {
+        let temp_name = format!(
+            ".rename_tmp_{}_{}{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos(),
+            ext.map(|e| format!(".{e}")).unwrap_or_default()
+        );
+        let temp_path = parent_canon.join(&temp_name);
+
+        // Step 1: rename to temp
+        fs::rename(&file, &temp_path).map_err(|e| e.to_string())?;
+        // Step 2: rename temp to desired name
+        if let Err(e) = fs::rename(&temp_path, &new_file_canon) {
+            // Rollback: try to restore original name from temp
+            let _ = fs::rename(&temp_path, &file);
+            return Err(e.to_string());
+        }
+        Ok(())
+    } else {
+        fs::rename(&file, &new_file_canon).map_err(|e| e.to_string())
+    };
+    rename_result?;
 
     let new_path = Path::new(&path)
         .parent()

@@ -12,7 +12,9 @@ export type DialogState = {
   draftTags: string[];
   error: string;
   selectAll: boolean;
+  submitting: boolean;
   onSubmit: (value: string) => Promise<void>;
+  previousFocus: HTMLElement | null;
 };
 
 type DialogListener = (dialog: DialogState | null) => void;
@@ -42,7 +44,8 @@ function publish() {
 }
 
 function open(next: DialogState) {
-  dialog = { ...next, id: ++nextDialogId };
+  const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  dialog = { ...next, id: ++nextDialogId, submitting: false, previousFocus };
   publish();
 }
 
@@ -62,9 +65,14 @@ export function isModalOpen(): boolean {
 
 export function closeModal() {
   if (!dialog) return;
+  const previousFocus = dialog.previousFocus;
   dialog = null;
   publish();
-  onCloseFocus?.();
+  if (previousFocus && document.contains(previousFocus)) {
+    previousFocus.focus();
+  } else {
+    onCloseFocus?.();
+  }
 }
 
 export function setModalCloseFocus(callback: () => void) {
@@ -72,17 +80,17 @@ export function setModalCloseFocus(callback: () => void) {
 }
 
 export async function submitDialog(value: string) {
-  if (!dialog || dialog.mode === "shortcuts") return;
+  if (!dialog || dialog.mode === "shortcuts" || dialog.submitting) return;
   const activeId = dialog.id;
   const activeDialog = dialog;
-  dialog = { ...activeDialog, error: "" };
+  dialog = { ...activeDialog, error: "", submitting: true };
   publish();
   try {
     await activeDialog.onSubmit(value);
     if (dialog?.id === activeId) closeModal();
   } catch (error) {
-    if (dialog) {
-      dialog = { ...dialog, error: String(error) };
+    if (dialog?.id === activeId) {
+      dialog = { ...dialog, error: String(error), submitting: false };
       publish();
     }
   }

@@ -26,6 +26,8 @@ import { api } from "./tauri";
 import { showToast } from "./toast";
 
 let holdPreviewTimer: number | undefined;
+let keydownHandler: ((e: KeyboardEvent) => void) | null = null;
+let keyupHandler: ((e: KeyboardEvent) => void) | null = null;
 
 function clearHoldPreviewTimer() {
   if (holdPreviewTimer !== undefined) {
@@ -34,19 +36,31 @@ function clearHoldPreviewTimer() {
   }
 }
 
+export function resetKeyboardShortcuts() {
+  if (keydownHandler) {
+    window.removeEventListener("keydown", keydownHandler);
+    keydownHandler = null;
+  }
+  if (keyupHandler) {
+    window.removeEventListener("keyup", keyupHandler);
+    keyupHandler = null;
+  }
+}
+
 export function initKeyboardShortcuts() {
   const q = document.getElementById("q") as HTMLInputElement;
 
-  window.addEventListener("keyup", (e) => {
+  keyupHandler = (e: KeyboardEvent) => {
     if (e.code === "Space" || e.key === "F3") {
       clearHoldPreviewTimer();
       if (isPreviewKeyActive()) {
         hidePreview();
       }
     }
-  });
+  };
+  window.addEventListener("keyup", keyupHandler);
 
-  window.addEventListener("keydown", (e) => {
+  keydownHandler = (e: KeyboardEvent) => {
     if (isModalOpen()) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -114,9 +128,18 @@ export function initKeyboardShortcuts() {
         e.key === "ArrowRight") &&
       shown.length > 0
     ) {
-      // Allow horizontal cursor movement inside non-empty search input when user holds Alt or when input has text and no modifier?
-      // Keep direct arrow navigation across grid tiles (consistent with instant spotlight picker), unless Shift is selecting text in search.
-      if (document.activeElement === q && e.shiftKey) return;
+      // Allow text caret movement (ArrowLeft/ArrowRight/Home/End) in search input
+      // while keeping ArrowUp/ArrowDown for grid navigation.
+      if (document.activeElement === q) {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") {
+          return; // let input handle caret movement natively
+        }
+        // ArrowUp/ArrowDown in search input still navigate grid (with Shift for selection)
+        if (e.shiftKey) return;
+      } else if (e.shiftKey) {
+        // Shift + arrows outside search input selects text in input if focused? No, just return
+        return;
+      }
       e.preventDefault();
       hidePreview();
       const rects = getRenderedCardRects();
@@ -194,8 +217,9 @@ export function initKeyboardShortcuts() {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "v") {
       e.preventDefault();
       api.pasteLastReaction().catch((error) =>
-        showToast(`Paste last reaction failed: ${error}`, true),
+        showToast("Paste last reaction failed: " + error, true),
       );
     }
-  });
+  };
+  window.addEventListener("keydown", keydownHandler);
 }
