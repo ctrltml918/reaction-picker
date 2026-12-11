@@ -258,6 +258,13 @@ describe("runtime fixes", () => {
         return sel;
       });
 
+      // Set up store with mock reactions
+      store.set({
+        shown: mockReactions,
+        all: mockReactions,
+        sel: 0,
+      });
+
       initPickerView();
       initKeyboardShortcuts();
 
