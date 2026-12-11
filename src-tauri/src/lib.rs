@@ -42,6 +42,14 @@ use watcher::FolderWatcher;
 
 const DEFAULT_HOTKEY: &str = "ctrl+shift+space";
 const PASTE_LAST_HOTKEY: &str = "ctrl+shift+v";
+
+/// Returns the parsed `Shortcut` for the paste-last (Ctrl+Shift+V) hotkey.
+fn paste_last_shortcut() -> Shortcut {
+    // Using the same modifiers+key as the string constant, but as a structural Shortcut.
+    // global-hotkey 0.8 uses `Shortcut::new(modifiers, code)` where modifiers are bitflags.
+    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyV)
+}
 // Default window size; keep in sync with tauri.conf.json
 const WIN_W: f64 = 720.0;
 const WIN_H: f64 = 560.0;
@@ -310,6 +318,14 @@ fn register_hotkey(app: &AppHandle, combo: &str) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Registers both the main hotkey and the paste-last hotkey.
+/// Returns a tuple of (main_result, paste_last_result) so callers can handle partial failures.
+fn register_all_hotkeys(app: &AppHandle, main_combo: &str) -> (Result<(), String>, Result<(), String>) {
+    let main_result = register_hotkey(app, main_combo);
+    let paste_last_result = app.global_shortcut().register(paste_last_shortcut()).map_err(|e| e.to_string());
+    (main_result, paste_last_result)
+}
+
 #[tauri::command]
 fn get_hotkey(app: AppHandle) -> String {
     current_hotkey(&app)
@@ -320,16 +336,24 @@ fn set_hotkey(app: AppHandle, combo: String) -> Result<(), String> {
     let old = current_hotkey(&app);
     let _ = app.global_shortcut().unregister_all();
 
-    if let Err(e) = register_hotkey(&app, &combo) {
-        let _ = register_hotkey(&app, &old); // roll back
+    // Register both hotkeys using the shared helper
+    let (main_result, paste_result) = register_all_hotkeys(&app, &combo);
+    if let Err(e) = main_result {
+        // Roll back both hotkeys
+        let _ = register_all_hotkeys(&app, &old);
         app.state::<AppState>()
             .recording
             .store(false, Ordering::SeqCst);
         return Err(e);
     }
-
-    // Re-register paste last hotkey
-    let _ = register_hotkey(&app, PASTE_LAST_HOTKEY);
+    if let Err(e) = paste_result {
+        // Main succeeded but paste-last failed; roll back both
+        let _ = register_all_hotkeys(&app, &old);
+        app.state::<AppState>()
+            .recording
+            .store(false, Ordering::SeqCst);
+        return Err(format!("paste-last hotkey registration failed: {e}"));
+    }
 
     let state = app.state::<AppState>();
     state.recording.store(false, Ordering::SeqCst);
@@ -345,8 +369,7 @@ fn set_hotkey_recording(app: AppHandle, recording: bool) {
     state.recording.store(recording, Ordering::SeqCst);
     let _ = app.global_shortcut().unregister_all();
     if !recording {
-        let _ = register_hotkey(&app, &current_hotkey(&app));
-        let _ = register_hotkey(&app, PASTE_LAST_HOTKEY);
+        let _ = register_all_hotkeys(&app, &current_hotkey(&app));
     }
 }
 
@@ -1691,8 +1714,10 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        let shortcut_str = shortcut.to_string();
-                        if shortcut_str == PASTE_LAST_HOTKEY {
+                        // Use structural comparison instead of string comparison
+                        // because global-hotkey's to_string() returns "shift+control+KeyV"
+                        // which doesn't match our "ctrl+shift+v" constant.
+                        if shortcut == &paste_last_shortcut() {
                             // Trigger paste last reaction
                             let _ = app.emit("paste-last-reaction", ());
                         } else {
@@ -1707,7 +1732,8 @@ pub fn run() {
                 let hide_on_blur = if let Some(state) = window.app_handle().try_state::<AppState>() {
                     if state.recording.swap(false, Ordering::SeqCst) {
                         let app = window.app_handle();
-                        let _ = register_hotkey(app, &current_hotkey(app));
+                        // Re-register both hotkeys on blur when recording was abandoned
+                        let _ = register_all_hotkeys(app, &current_hotkey(app));
                     }
                     if state.suppress_hide.load(Ordering::SeqCst) {
                         return;
@@ -1786,13 +1812,20 @@ pub fn run() {
             let _ = fs::create_dir_all(&tdir);
             allow_folder(&handle, &tdir);
 
-            if register_hotkey(&handle, &current_hotkey(&handle)).is_err() {
-                let _ = register_hotkey(&handle, DEFAULT_HOTKEY);
-            }
-            
-            // Register paste last reaction hotkey
-            if register_hotkey(&handle, PASTE_LAST_HOTKEY).is_err() {
-                eprintln!("Failed to register paste last reaction hotkey");
+            // Register both hotkeys using the shared helper
+            let main_hotkey = current_hotkey(&handle);
+            let (main_result, paste_result) = register_all_hotkeys(&handle, &main_hotkey);
+            if main_result.is_err() {
+                // Fallback to default hotkey
+                let (fallback_main, fallback_paste) = register_all_hotkeys(&handle, DEFAULT_HOTKEY);
+                if fallback_main.is_err() || fallback_paste.is_err() {
+                    // Emit event so frontend can show an error/toast
+                    let _ = handle.emit("hotkey-registration-failed", ());
+                    eprintln!("Failed to register global hotkeys at startup");
+                }
+            } else if paste_result.is_err() {
+                let _ = handle.emit("hotkey-registration-failed", ());
+                eprintln!("Failed to register paste-last hotkey at startup");
             }
 
             if let Some(win) = app.get_webview_window("main") {
@@ -1883,5 +1916,14 @@ mod tests {
         let (x2, y2) = clamp_near_cursor(5.0, 5.0, 0, 0, 1920, 1040, 720.0, 560.0, 12.0);
         assert_eq!(x2, 12);
         assert_eq!(y2, 12);
+    }
+
+    #[test]
+    fn paste_last_shortcut_matches_ctrl_shift_v() {
+        // The paste_last_shortcut() function should produce a Shortcut
+        // that matches Ctrl+Shift+V (modifiers: CONTROL | SHIFT, code: KeyV)
+        use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
+        let expected = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyV);
+        assert_eq!(paste_last_shortcut(), expected);
     }
 }
