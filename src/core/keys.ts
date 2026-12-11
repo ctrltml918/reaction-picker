@@ -121,17 +121,13 @@ export function initKeyboardShortcuts() {
     const { shown, sel, multiSel, preferences, query, scope, folderFilter, activeTag } =
       store.get();
 
-    if (
-      (e.key === "ArrowUp" ||
-        e.key === "ArrowDown" ||
-        e.key === "ArrowLeft" ||
-        e.key === "ArrowRight") &&
-      shown.length > 0
-    ) {
+    const isArrowKey = e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight";
+    const isCaretKey = e.key === "Home" || e.key === "End";
+    if ((isArrowKey || isCaretKey) && shown.length > 0) {
       // Allow text caret movement (ArrowLeft/ArrowRight/Home/End) in search input
       // while keeping ArrowUp/ArrowDown for grid navigation.
       if (document.activeElement === q) {
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight" || isCaretKey) {
           return; // let input handle caret movement natively
         }
         // ArrowUp/ArrowDown in search input still navigate grid (with Shift for selection)

@@ -123,6 +123,8 @@ export function openInputModal(opts: {
     draftTags: [],
     error: "",
     selectAll: Boolean(opts.selectAll),
+    submitting: false,
+    previousFocus: null,
     onSubmit: opts.onSubmit,
   });
 }
@@ -135,7 +137,7 @@ export function openTagsModal(opts: {
   open({
     id: 0,
     title: "Edit tags",
-    description: `Add comma-separated tags for "${opts.name}". Search with #tag.`,
+    description: 'Add comma-separated tags for "' + opts.name + '". Search with #tag.',
     mode: "tags",
     initialValue: "",
     placeholder: "e.g. angry, cat, blush",
@@ -144,6 +146,8 @@ export function openTagsModal(opts: {
     draftTags: [...opts.tags],
     error: "",
     selectAll: false,
+    submitting: false,
+    previousFocus: null,
     onSubmit: async (value) => {
       const extra = value.split(",").map((tag) => tag.trim()).filter(Boolean);
       await opts.onSave([...dialog?.draftTags ?? [], ...extra]);
@@ -166,6 +170,8 @@ export function openJsonImportModal(opts: {
     draftTags: [],
     error: "",
     selectAll: false,
+    submitting: false,
+    previousFocus: null,
     onSubmit: opts.onImport,
   });
 }
@@ -183,6 +189,8 @@ export function openShortcutsCheatSheet() {
     draftTags: [],
     error: "",
     selectAll: false,
+    submitting: false,
+    previousFocus: null,
     onSubmit: async () => {},
   });
 }

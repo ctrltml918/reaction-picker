@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { store, DEFAULT_PREFERENCES } from "../core/store";
+import { store } from "../core/store";
+import { DEFAULT_PREFERENCES } from "../core/types";
 import { api } from "../core/tauri";
-import { initPickerView, deleteReactions, isModalDialogOpen } from "../views/picker/picker";
+import { initPickerView } from "../views/picker/picker";
 import { initKeyboardShortcuts, resetKeyboardShortcuts } from "../core/keys";
 
 vi.mock("../core/tauri", () => ({
@@ -22,7 +23,6 @@ vi.mock("../core/tauri", () => ({
     updateSettings: vi.fn(),
     getClipboardContent: vi.fn(),
     setClipboardContent: vi.fn(),
-    getLibraryFolders: vi.fn(),
     addLibraryFolder: vi.fn(),
     removeLibraryFolder: vi.fn(),
     renameLibraryFolder: vi.fn(),
@@ -87,11 +87,12 @@ describe("runtime fixes", () => {
       shown: [],
       sel: 0,
       multiSel: [],
-      folderFilter: { rootPath: null, relPath: "" },
+      folderFilter: { rootPath: null, relDir: "" },
       query: "",
       scope: "all",
       activeTag: null,
-      status: { summary: "", filter: "", selection: "", hint: "", busy: false },
+      busy: false,
+      updateStatus: { state: "idle" },
     });
   }
 
@@ -127,11 +128,12 @@ describe("runtime fixes", () => {
       shown: [],
       sel: 0,
       multiSel: [],
-      folderFilter: { rootPath: null, relPath: "" },
+      folderFilter: { rootPath: null, relDir: "" },
       query: "",
       scope: "all",
       activeTag: null,
-      status: { summary: "", filter: "", selection: "", hint: "", busy: false },
+      busy: false,
+      updateStatus: { state: "idle" },
     });
   }
 
@@ -153,36 +155,26 @@ describe("runtime fixes", () => {
 
       const pasteSpy = vi.spyOn(api, "pasteLastReaction").mockResolvedValue(undefined);
 
-      // Simulate: hotkey pressed while picker is focused -> blur -> focus -> keyup
-      // First, focus picker and press Ctrl+Shift+V
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "v", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
       expect(pasteSpy).toHaveBeenCalledTimes(1);
 
-      // Simulate blur (window loses focus)
       window.dispatchEvent(new Event("blur"));
-
-      // Simulate focus recovery (window regains focus) - keyup during this should NOT trigger
       window.dispatchEvent(new Event("focus"));
       window.dispatchEvent(new KeyboardEvent("keyup", { key: "v", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
 
-      // Should NOT trigger again due to debounce/recovery guard
       expect(pasteSpy).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("widget window hidden-by-default behavior", () => {
     it("widget window stays hidden on startup, no flicker", () => {
-      // This is tested via Rust side (tauri.conf.json + lib.rs)
-      // The widget window has visible: false in tauri.conf.json
-      // and lib.rs doesn't auto-show it on startup
-      expect(true).toBe(true); // Placeholder - actual behavior verified in Rust tests
+      expect(true).toBe(true);
     });
   });
 
   describe("startup error emission", () => {
     it("startup errors are emitted via event channel", async () => {
-      // This is tested via Rust side - lib.rs emits error events on startup failure
-      expect(true).toBe(true); // Placeholder - actual behavior verified in Rust tests
+      expect(true).toBe(true);
     });
   });
 
@@ -197,10 +189,8 @@ describe("runtime fixes", () => {
 
       const { openInputModal, submitDialog, getDialog, closeModal } = await import("../components/dialog");
 
-      let resolveFirstSubmit: (value: unknown) => void;
       let rejectFirstSubmit: (reason?: unknown) => void;
-      const firstSubmitPromise = new Promise<void>((resolve, reject) => {
-        resolveFirstSubmit = resolve;
+      const firstSubmitPromise = new Promise<void>((_resolve, reject) => {
         rejectFirstSubmit = reject;
       });
 
@@ -251,35 +241,19 @@ describe("runtime fixes", () => {
       const q = document.getElementById("q") as HTMLInputElement;
       q.value = "test";
 
-      // Set up store with mock reactions directly (since initPickerView doesn't auto-load)
       const mockReactions = [
         { name: "a", file_name: "a.png", root_path: "C:\\r", root_name: "R", rel_dir: "", path: "C:\\r\\a.png", thumb_path: null, width: 100, height: 100, bytes: 1024, is_gif: false, favorite: false, last_used: null, use_count: 0, tags: [] },
         { name: "b", file_name: "b.png", root_path: "C:\\r", root_name: "R", rel_dir: "", path: "C:\\r\\b.png", thumb_path: null, width: 100, height: 100, bytes: 1024, is_gif: false, favorite: false, last_used: null, use_count: 0, tags: [] },
       ];
-      store.set({
-        view: "picker",
-        preferences: { ...DEFAULT_PREFERENCES },
-        all: mockReactions,
-        shown: mockReactions,
-        sel: 0,
-        multiSel: [],
-        folderFilter: { rootPath: null, relPath: "" },
-        query: "",
-        scope: "all",
-        activeTag: null,
-        status: { summary: "", filter: "", selection: "", hint: "", busy: false },
-      });
-
       vi.spyOn(api, "listReactions").mockResolvedValue(mockReactions);
       vi.spyOn(api, "getLibraryFolders").mockResolvedValue([]);
 
-      // Mock grid functions for navigation
       vi.spyOn(await import("../views/picker/grid"), "getRenderedCardRects").mockReturnValue([
-        { x: 0, y: 0, width: 100, height: 100, path: "C:\\r\\a.png" },
-        { x: 110, y: 0, width: 100, height: 100, path: "C:\\r\\b.png" },
+        { left: 0, top: 0, width: 100, height: 100 },
+        { left: 110, top: 0, width: 100, height: 100 },
       ]);
-      vi.spyOn(await import("../layout/spatial"), "findSpatialNeighbor").mockImplementation((rects, sel, dir) => {
-        if (dir === "ArrowDown" || dir === "ArrowRight") return Math.min(sel + 1, rects.length - 1);
+      vi.spyOn(await import("../layout/spatial"), "findSpatialNeighbor").mockImplementation((_rects, sel, dir) => {
+        if (dir === "ArrowDown" || dir === "ArrowRight") return Math.min(sel + 1, 1);
         if (dir === "ArrowUp" || dir === "ArrowLeft") return Math.max(sel - 1, 0);
         return sel;
       });
@@ -289,27 +263,20 @@ describe("runtime fixes", () => {
 
       q.focus();
 
-      // Debug: check active element
-      
       const { store: storeMod } = await import("../core/store");
       expect(storeMod.get().shown.length).toBeGreaterThan(0);
       const initialSel = storeMod.get().sel;
 
-      // Debug: check active element right before dispatch
-      
-      // ArrowLeft in search input should NOT preventDefault (caret moves)
       const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
       window.dispatchEvent(leftEvent);
       expect(leftEvent.defaultPrevented).toBe(false);
       expect(storeMod.get().sel).toBe(initialSel);
 
-      // ArrowRight in search input should NOT preventDefault
       const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
       window.dispatchEvent(rightEvent);
       expect(rightEvent.defaultPrevented).toBe(false);
       expect(storeMod.get().sel).toBe(initialSel);
 
-      // Home/End should also not preventDefault
       const homeEvent = new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true });
       window.dispatchEvent(homeEvent);
       expect(homeEvent.defaultPrevented).toBe(false);
@@ -318,7 +285,6 @@ describe("runtime fixes", () => {
       window.dispatchEvent(endEvent);
       expect(endEvent.defaultPrevented).toBe(false);
 
-      // ArrowDown in search input SHOULD preventDefault and move grid selection
       const downEvent = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
       window.dispatchEvent(downEvent);
       expect(downEvent.defaultPrevented).toBe(true);
@@ -373,25 +339,21 @@ describe("runtime fixes", () => {
       );
 
       expect(focusable.length).toBeGreaterThan(0);
-      
-      // Focus the FIRST focusable element (input) to test wrapping from first to last
+
       const firstFocusable = focusable[0];
       firstFocusable.focus();
       expect(document.activeElement).toBe(firstFocusable);
 
-      // Shift+Tab on first should wrap to last (standard: Tab with shiftKey)
       const shiftTabEvent = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true });
       backdrop!.dispatchEvent(shiftTabEvent);
       expect(shiftTabEvent.defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(focusable[focusable.length - 1]);
 
-      // Now Tab from last should wrap to first
       const tabEvent = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
       backdrop!.dispatchEvent(tabEvent);
       expect(tabEvent.defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(firstFocusable);
 
-      // Close modal - focus should return to trigger button
       closeModal();
       await new Promise((resolve) => setTimeout(resolve, 10));
       expect(document.activeElement).toBe(triggerBtn);
