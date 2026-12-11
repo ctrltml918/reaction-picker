@@ -23,6 +23,7 @@ import {
 import { closeSettings, openSettings } from "../views/settings/settings";
 import { store } from "./store";
 import { api } from "./tauri";
+import { showToast } from "./toast";
 
 let holdPreviewTimer: number | undefined;
 
@@ -192,7 +193,9 @@ export function initKeyboardShortcuts() {
     // Ctrl+Shift+V to paste last copied reaction image
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "v") {
       e.preventDefault();
-      api.pasteLastReaction();
+      api.pasteLastReaction().catch((error) =>
+        showToast(`Paste last reaction failed: ${error}`, true),
+      );
     }
   });
 }

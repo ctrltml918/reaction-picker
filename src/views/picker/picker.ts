@@ -35,6 +35,13 @@ function getSearchInput(): HTMLInputElement {
   return document.getElementById("q") as HTMLInputElement;
 }
 
+// The modal backdrop only exists in the DOM while a dialog is open
+// (see DialogHost.svelte), so it must be null-checked, not asserted.
+export function isModalDialogOpen(): boolean {
+  const backdrop = document.getElementById("modal-backdrop");
+  return backdrop !== null && !backdrop.hidden;
+}
+
 function updateEmptyAndMeta() {
   const { all, shown, query, scope, folderFilter, activeTag } = store.get();
   const grid = document.getElementById("grid")!;
@@ -300,7 +307,7 @@ export async function pickMultiple(paths: string[]) {
   }
 }
 
-async function deleteReactions(targets: Reaction[]) {
+export async function deleteReactions(targets: Reaction[]) {
   if (targets.length === 0) return;
   closeContextMenu();
   hidePreview();
@@ -308,25 +315,50 @@ async function deleteReactions(targets: Reaction[]) {
     targets.length === 1
       ? `Delete "${targets[0].file_name}" from disk?`
       : `Delete ${targets.length} selected reactions from disk?`;
-  const ok = await api.confirmDialog(promptText, "Delete reaction");
+  let ok: boolean;
+  try {
+    ok = await api.confirmDialog(promptText, "Delete reaction");
+  } catch (err) {
+    showToast(`Couldn't delete: ${err}`, true);
+    return;
+  }
   if (!ok) return;
 
-  try {
-    for (const item of targets) {
+  const deleted = new Set<string>();
+  const failedNames: string[] = [];
+  for (const item of targets) {
+    try {
       await api.deleteReaction(item.path);
+      deleted.add(item.path);
+    } catch {
+      failedNames.push(item.file_name);
     }
-    const deleted = new Set(targets.map((t) => t.path));
+  }
+
+  if (deleted.size > 0) {
     store.set({
       multiSel: store.get().multiSel.filter((p) => !deleted.has(p)),
     });
+    try {
+      await loadImages();
+    } catch (err) {
+      showToast(`Failed to reload reactions: ${err}`, true);
+    }
+  }
+
+  if (failedNames.length > 0) {
+    showToast(
+      failedNames.length === 1
+        ? `Couldn't delete ${failedNames[0]}`
+        : `Couldn't delete ${failedNames.length} reactions: ${failedNames.join(", ")}`,
+      true,
+    );
+  } else if (deleted.size > 0) {
     showToast(
       targets.length === 1
         ? `Deleted ${targets[0].file_name}`
-        : `Deleted ${targets.length} reactions`
+        : `Deleted ${deleted.size} reactions`,
     );
-    await loadImages();
-  } catch (err) {
-    showToast(`Couldn't delete: ${err}`, true);
   }
 }
 
@@ -535,7 +567,7 @@ export function initPickerView() {
   window.addEventListener("paste", async (ev) => {
     if (store.get().view !== "picker") return;
     if (!store.get().preferences.paste_to_add) return;
-    if (!document.getElementById("modal-backdrop")!.hidden) return;
+    if (isModalDialogOpen()) return;
 
     const q = getSearchInput();
     const targetRoot = getActiveImportRoot();

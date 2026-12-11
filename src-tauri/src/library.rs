@@ -404,11 +404,15 @@ pub fn sanitize_file_stem(raw_name: &str, original_ext: Option<&str>) -> Result<
     let mut trimmed = raw_name.trim().to_string();
     if let Some(ext) = original_ext {
         let suffix = format!(".{ext}");
-        if trimmed.len() > suffix.len()
-            && trimmed[trimmed.len() - suffix.len()..].eq_ignore_ascii_case(&suffix)
-        {
-            trimmed.truncate(trimmed.len() - suffix.len());
-            trimmed = trimmed.trim().to_string();
+        if trimmed.len() > suffix.len() {
+            // Use get() (not indexing) so a cut point inside a multibyte
+            // char simply means "no suffix match" instead of panicking.
+            if let Some(tail) = trimmed.get(trimmed.len() - suffix.len()..) {
+                if tail.eq_ignore_ascii_case(&suffix) {
+                    trimmed.truncate(trimmed.len() - suffix.len());
+                    trimmed = trimmed.trim().to_string();
+                }
+            }
         }
     }
     if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
@@ -681,6 +685,19 @@ mod tests {
         assert!(sanitize_file_stem("   ", Some("png")).is_err());
         assert!(sanitize_file_stem("bad/name", Some("png")).is_err());
         assert!(sanitize_file_stem("bad*name", Some("png")).is_err());
+    }
+
+    #[test]
+    fn sanitize_file_stem_handles_multibyte_utf8_without_panicking() {
+        // Byte index len - suffix.len() lands inside a multibyte char for
+        // these names; indexing would panic, so they must be left intact.
+        assert_eq!(sanitize_file_stem("éabc", Some("png")).unwrap(), "éabc");
+        assert_eq!(sanitize_file_stem("€abc", Some("png")).unwrap(), "€abc");
+        assert_eq!(sanitize_file_stem("éabcd", Some("webp")).unwrap(), "éabcd");
+        // ...while a real extension suffix after multibyte chars still strips.
+        assert_eq!(sanitize_file_stem("éabc.PNG", Some("png")).unwrap(), "éabc");
+        assert_eq!(sanitize_file_stem("€abc.png", Some("png")).unwrap(), "€abc");
+        assert_eq!(sanitize_file_stem("café.png", Some("png")).unwrap(), "café");
     }
 
     #[test]

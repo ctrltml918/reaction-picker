@@ -107,7 +107,9 @@ async function bootstrap() {
   });
 
   await api.listenEvent("paste-last-reaction", () => {
-    api.pasteLastReaction();
+    api.pasteLastReaction().catch((error) =>
+      showToast(`Paste last reaction failed: ${error}`, true),
+    );
   });
 
   await api.onWindowFocusChanged((focused) => {
