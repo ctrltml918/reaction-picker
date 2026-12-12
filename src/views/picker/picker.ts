@@ -241,10 +241,11 @@ export async function toggleFavorite(r: Reaction) {
 
 async function toggleFavoriteBatch(targets: Reaction[]) {
   const allFav = targets.every((t) => t.favorite);
-  for (const item of targets) {
-    if (allFav ? item.favorite : !item.favorite) {
-      await api.toggleFavorite(item.path);
-    }
+  // When adding, only the non-favorites actually flip; already-favorite items
+  // are skipped so the batch never toggles an existing favorite back off.
+  const affected = allFav ? targets.filter((t) => t.favorite) : targets.filter((t) => !t.favorite);
+  for (const item of affected) {
+    await api.toggleFavorite(item.path);
   }
   try {
     await loadImages(targets[0]?.path);
@@ -253,8 +254,8 @@ async function toggleFavoriteBatch(targets: Reaction[]) {
   }
   showToast(
     allFav
-      ? `Removed ${targets.length} from favorites`
-      : `Added ${targets.length} to favorites`
+      ? `Removed ${affected.length} from favorites`
+      : `Added ${affected.length} to favorites`
   );
 }
 
@@ -602,9 +603,11 @@ export function initPickerView() {
     }
 
     if (document.activeElement !== q || text.length === 0) {
+      // preventDefault must run synchronously during dispatch; awaiting first
+      // would let the browser perform its default paste action.
+      ev.preventDefault();
       try {
         const saved = await api.pasteReactionFromClipboard(targetRoot);
-        ev.preventDefault();
         await loadImages(saved, true);
         showToast("Added pasted reaction");
       } catch (err) {

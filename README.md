@@ -230,8 +230,8 @@ npm run tauri build
 Pushing a semantic version tag starts the Windows release workflow:
 
 ```powershell
-git tag v1.1.0
-git push origin v1.1.0
+git tag v2.0.4
+git push origin v2.0.4
 ```
 
 The workflow automatically:

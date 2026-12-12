@@ -21,6 +21,8 @@ body.dark-theme {
   --focus-inner: #000000;
   --danger: #ff7b7b;
   --warning: #fcd116;
+  --sidebar-item-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-item-active: rgba(0, 120, 212, 0.16);
   --elevation-1: 0 2px 4px rgba(0, 0, 0, 0.25);
   --elevation-2: 0 8px 18px rgba(0, 0, 0, 0.38);
 }
@@ -48,6 +50,8 @@ body.light-theme {
   --focus-inner: #ffffff;
   --danger: #c42b1c;
   --warning: #9d5d00;
+  --sidebar-item-hover: rgba(0, 0, 0, 0.05);
+  --sidebar-item-active: rgba(0, 120, 212, 0.12);
   --elevation-1: 0 2px 4px rgba(0, 0, 0, 0.08);
   --elevation-2: 0 8px 18px rgba(0, 0, 0, 0.15);
 }

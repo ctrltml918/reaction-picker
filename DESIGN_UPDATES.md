@@ -152,8 +152,14 @@ Added to `src/styles/tokens.css`:
 --success-soft: rgba(16, 124, 16, 0.16);
 --warning: #ca5010;
 --error: #d13438;
---badge-pop: inflate 1.2s cubic-bezier(0.34, 1.56, 0.69, 1);
+--badge-pop: 1.2s cubic-bezier(0.34, 1.56, 0.69, 1);
 ```
+
+> `--sidebar-item-hover` and `--sidebar-item-active` are overridden in `src/styles/themes.css`
+> for the light theme, where a white overlay would be invisible.
+>
+> `--badge-pop` is an animation **shorthand** (`<duration> <easing>`) so it can be used
+> directly in `animation: badge-pop var(--badge-pop) forwards;`.
 
 ## State Color Utilities
 

@@ -41,14 +41,19 @@ use tauri_plugin_opener::OpenerExt;
 use watcher::FolderWatcher;
 
 const DEFAULT_HOTKEY: &str = "ctrl+shift+space";
+/// Global shortcut that re-pastes the last copied reaction.
 const PASTE_LAST_HOTKEY: &str = "ctrl+shift+v";
 
 /// Returns the parsed `Shortcut` for the paste-last (Ctrl+Shift+V) hotkey.
 fn paste_last_shortcut() -> Shortcut {
-    // Using the same modifiers+key as the string constant, but as a structural Shortcut.
-    // global-hotkey 0.8 uses `Shortcut::new(modifiers, code)` where modifiers are bitflags.
-    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyV)
+    // Parse the same string form used by `register_hotkey`, so the constant above
+    // stays the single source of truth for this shortcut. global-hotkey's
+    // `to_string()` returns e.g. "shift+control+KeyV", so never compare by string.
+    // If parsing ever fails, fall back to the structural equivalent.
+    PASTE_LAST_HOTKEY.parse().unwrap_or_else(|_| {
+        use tauri_plugin_global_shortcut::{Code, Modifiers};
+        Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyV)
+    })
 }
 // Default window size; keep in sync with tauri.conf.json
 const WIN_W: f64 = 720.0;

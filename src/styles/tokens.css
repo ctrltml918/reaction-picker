@@ -47,9 +47,16 @@
   --transition-standard: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --focus-glow: 0 0 0 3px var(--accent-soft);
   --shadow-hover: 0 8px 24px rgba(0,0,0,0.20);
-  
+
   --success: #107c10;
   --success-soft: rgba(16, 124, 16, 0.16);
   --warning: #ca5010;
   --error: #d13438;
+
+  /* Sidebar item states — overridden per theme in themes.css */
+  --sidebar-item-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-item-active: rgba(0, 120, 212, 0.16);
+
+  /* Badge pop animation shorthand: <duration> <easing> */
+  --badge-pop: 1.2s cubic-bezier(0.34, 1.56, 0.69, 1);
 }

@@ -1,0 +1,8 @@
+# Explicit line-ending handling.
+#
+# `text=auto` lets Git detect text vs binary per file. Without it, a file that
+# is accidentally written with the wrong encoding (e.g. a UTF-16 block spliced
+# into a UTF-8 stylesheet) gets cached as binary in the index, which silently
+# disables EOL normalisation and turns every future edit into a whole-file
+# rewrite.
+* text=auto
