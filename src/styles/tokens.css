@@ -1,62 +1,111 @@
-:root {
-  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+/* ============================================================
+   Reaction Picker — Design Tokens ("Quiet Glass")
+   Typography, spacing, shape, motion and accent primitives.
+   Theme-dependent color, material and elevation tokens live in themes.css.
+   ============================================================ */
 
+:root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* Type scale */
+  --text-11: 11px;
   --text-12: 12px;
+  --text-13: 13px;
   --text-14: 14px;
+  --text-15: 15px;
   --text-16: 16px;
+  --text-17: 17px;
   --text-20: 20px;
+  --text-22: 22px;
   --text-28: 28px;
 
-  --radius-control: 4px;
-  --radius-card: 8px;
-  --radius-window: 8px;
-
+  /* Spacing */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
 
-  --dur-fast: 120ms;
-  --dur-normal: 200ms;
-  --dur-slow: 300ms;
-  --ease-decel: cubic-bezier(0.13, 0.93, 0.25, 1);
-  --ease-accel: cubic-bezier(0.7, 0, 1, 0.5);
+  /* Shape */
+  --radius-xs: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-window: 14px;
+  --radius-pill: 999px;
 
+  /* Sizing */
   --control-h: 32px;
-  --command-h: 40px;
+  --control-h-lg: 38px;
+  --command-h: 56px;
+  --toolbar-h: 44px;
+  --status-h: 30px;
   --dense-h: 24px;
   --icon: 16px;
   --icon-md: 20px;
   --icon-lg: 24px;
 
-  --accent: #0078d4;
-  --accent-rgb: 0, 120, 212;
-  --accent-hover: #1a86d9;
-  --accent-pressed: #005a9e;
-  --accent-soft: rgba(0, 120, 212, 0.22);
+  /* Motion */
+  --dur-instant: 90ms;
+  --dur-fast: 140ms;
+  --dur-normal: 220ms;
+  --dur-slow: 320ms;
+  --ease-decel: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-accel: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Spring fallbacks; upgraded to linear() curves below when supported. */
+  --spring-soft: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --spring-snappy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --badge-pop: 320ms var(--spring-snappy);
+
+  /* Accent (overridden at runtime by core/theme.ts) */
+  --accent: #0a84ff;
+  --accent-rgb: 10, 132, 255;
+  --accent-hover: #2b95ff;
+  --accent-pressed: #0071e3;
+  --accent-soft: rgba(10, 132, 255, 0.2);
   --text-on-accent: #ffffff;
+  --focus-glow: 0 0 0 4px var(--accent-soft);
+
+  /* Window material opacity (driven by preferences.backdrop_opacity) */
   --surface-alpha: 0.75;
   --tile-size: 104px;
   --grid-gap: 12px;
 
-  /* New design tokens for enhanced UI */
-  --gradient-overlay: linear-gradient(90deg, rgba(0,0,0,0.05) 0%, transparent 100%);
-  --transition-standard: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --focus-glow: 0 0 0 3px var(--accent-soft);
-  --shadow-hover: 0 8px 24px rgba(0,0,0,0.20);
+  /* Semantic status colors */
+  --success: #30d158;
+  --success-soft: rgba(48, 209, 88, 0.16);
+  --warning: #ffd60a;
+  --error: #ff6961;
 
-  --success: #107c10;
-  --success-soft: rgba(16, 124, 16, 0.16);
-  --warning: #ca5010;
-  --error: #d13438;
+  /* Navigation state defaults (per-theme refinements in themes.css) */
+  --sidebar-item-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-item-active: rgba(var(--accent-rgb), 0.2);
 
-  /* Sidebar item states — overridden per theme in themes.css */
-  --sidebar-item-hover: rgba(255, 255, 255, 0.08);
-  --sidebar-item-active: rgba(0, 120, 212, 0.16);
+  /* Stagger index default (overridden inline per-row/tile for first-viewport reveal) */
+  --stagger-i: 0;
+}
 
-  /* Badge pop animation shorthand: <duration> <easing> */
-  --badge-pop: 1.2s cubic-bezier(0.34, 1.56, 0.69, 1);
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    /* Critically damped with a barely perceptible settle. */
+    --spring-soft: linear(
+      0, 0.0037 1.4%, 0.0145 2.9%, 0.058 6.3%, 0.121 10.2%,
+      0.259 18.2%, 0.4106 26.3%, 0.5609 34.2%, 0.6931 42.1%,
+      0.8002 50%, 0.8789 57.8%, 0.9341 65.6%, 0.9708 73.3%,
+      0.9933 81%, 1.0056 88.8%, 1.0026 96.6%, 1
+    );
+    /* Slightly more playful, for small tactile feedback only. */
+    --spring-snappy: linear(
+      0, 0.0061 1.8%, 0.0248 3.8%, 0.0968 8.1%, 0.1908 12.7%,
+      0.3808 22.1%, 0.5812 32.1%, 0.7392 42%, 0.8537 51.9%,
+      0.9294 61.6%, 0.9739 70.9%, 0.9961 79.7%, 1.0042 88.5%,
+      1.0022 96.8%, 1
+    );
+  }
 }

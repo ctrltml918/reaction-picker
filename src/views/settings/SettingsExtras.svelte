@@ -362,6 +362,7 @@
   }
 </script>
 
+<div class="settings-group">
 {#if category === "general" && show("Start with Windows autostart startup login boot")}
   <section class="settings-card" data-search-text="start with windows autostart startup login boot">
     <div class="settings-card-row">
@@ -668,3 +669,4 @@
     </section>
   {/if}
 {/if}
+</div>

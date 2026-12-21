@@ -10,21 +10,21 @@
 
 .skip-link {
   position: absolute;
-  top: -40px;
-  left: 6px;
-  background: var(--accent);
-  color: var(--text-on-accent);
+  top: -48px;
+  left: 10px;
+  z-index: 1000;
   padding: 8px 12px;
   border-radius: var(--radius-control);
-  font-size: var(--text-14);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: var(--text-13);
   font-weight: 600;
   text-decoration: none;
-  z-index: 1000;
-  transition: top 0.2s;
+  transition: top var(--dur-normal) var(--ease-decel);
 }
 
 .skip-link:focus {
-  top: 6px;
+  top: 10px;
 }
 
 .sr-only {
@@ -45,12 +45,15 @@ body {
   height: 100%;
   background: transparent;
   font-family: var(--font-ui);
-  font-size: var(--text-14);
+  font-size: var(--text-13);
   font-weight: 400;
+  line-height: 1.45;
   color: var(--text-primary);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   user-select: none;
+  cursor: default;
 }
 
 #panel {
@@ -59,18 +62,18 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--surface-base);
-  border: 1px solid var(--stroke-strong);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-window);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
   overflow: hidden;
   transition: background-color var(--dur-normal) var(--ease-decel),
     border-color var(--dur-normal) var(--ease-decel);
 }
 
-/* Keyboard-only Fluent 2px dual focus ring */
-:focus-visible {
-  outline: 2px solid var(--focus-outer);
-  outline-offset: 1px;
-  box-shadow: 0 0 0 1px var(--focus-inner);
+input,
+textarea {
+  user-select: text;
+  cursor: text;
 }
 
 button,
@@ -81,30 +84,101 @@ textarea {
   color: inherit;
 }
 
-/* Scrollbar styling (subtle Fluent thin bar) */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+button {
+  cursor: pointer;
 }
+
+/* Keyboard focus: a crisp accent ring with a soft halo. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-outer);
+  outline-offset: 2px;
+  box-shadow: var(--focus-glow);
+}
+
+/* Thin, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--stroke-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--stroke-strong);
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-tertiary);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background-clip: padding-box;
 }
 
-/* Respect reduced motion setting and OS preference */
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Shared motion primitives */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes skeleton-sheen {
+  from { background-position: 200% 0; }
+  to { background-position: -100% 0; }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Semantic status utilities */
+.success-color { color: var(--success); }
+.success-color-bg { background: var(--success-soft); color: var(--success); }
+.error-color { color: var(--error); }
+.error-color-bg { background: var(--error-soft); color: var(--error); }
+.warning-color { color: var(--warning); }
+.warning-color-bg { background: var(--warning-soft); color: var(--warning); }
+
+/* Respect the OS preference and the in-app Reduce motion toggle. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -112,6 +186,29 @@ body.reduce-motion *,
 body.reduce-motion *::before,
 body.reduce-motion *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile:hover,
+  .tile:active,
+  .tile.pressed,
+  .tile-img,
+  .tile:hover .tile-img {
+    transform: none !important;
+  }
+}
+
+body.reduce-motion .tile,
+body.reduce-motion .tile:hover,
+body.reduce-motion .tile:active,
+body.reduce-motion .tile.pressed,
+body.reduce-motion .tile-img,
+body.reduce-motion .tile:hover .tile-img {
+  transform: none !important;
 }

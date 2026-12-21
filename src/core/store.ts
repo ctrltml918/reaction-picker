@@ -29,6 +29,9 @@ export type AppState = {
   sel: number;
   multiSel: string[];
   busy: boolean;
+  libraryLoaded: boolean;
+  libraryLoading: boolean;
+  libraryRefreshing: boolean;
   updateStatus: UpdateStatus;
 };
 
@@ -49,6 +52,9 @@ const initialState: AppState = {
   sel: 0,
   multiSel: [],
   busy: false,
+  libraryLoaded: false,
+  libraryLoading: false,
+  libraryRefreshing: false,
   updateStatus: { state: "idle" },
 };
 

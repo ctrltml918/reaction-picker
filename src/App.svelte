@@ -62,7 +62,7 @@
         <button id="status-shortcuts" type="button" class="status-hint-btn">
           <span id="status-hint">Enter to copy · ? shortcuts</span>
         </button>
-        <span id="status-busy" class="status-busy" hidden aria-label="Loading"><span class="spinner"></span></span>
+        <span id="status-busy" class="status-busy" hidden aria-label="Copying"><span></span><span></span><span></span></span>
       </div>
     </footer>
   </div>

@@ -19,6 +19,8 @@
     index,
     selected,
     multiSelected,
+    multiIndex,
+    stagger,
     preferences,
     highlightIndices,
     style,
@@ -30,6 +32,8 @@
     index: number;
     selected: boolean;
     multiSelected: boolean;
+    multiIndex: number;
+    stagger: boolean;
     preferences: Preferences;
     highlightIndices: number[];
     style: string;
@@ -41,6 +45,9 @@
   let element: HTMLElement;
   let hovering = $state(false);
   let loadedSrc = $state("");
+  const tileStyle = $derived(
+    `${style ?? ""}${stagger ? `;--stagger-i:${Math.min(index, 15)}` : ""}`,
+  );
 
   const dirText = $derived([reaction.root_name, reaction.rel_dir].filter(Boolean).join(" / "));
   const tooltip = $derived([
@@ -152,13 +159,14 @@
   class="tile"
   class:sel={selected}
   class:multi={multiSelected}
+  class:stagger={stagger}
   role="option"
   aria-selected={selected || multiSelected}
   aria-label="{reaction.name}, {reaction.file_name}"
   tabindex={selected ? 0 : -1}
   data-path={reaction.path}
   title={tooltip}
-  {style}
+  style={tileStyle}
   onclick={handleClick}
   onkeydown={(event) => {
     if (event.key === "Enter") event.preventDefault();
@@ -200,10 +208,18 @@
     <button
       type="button"
       class="tile-check"
+      class:checked={selected || multiSelected}
       aria-label="Select reaction"
+      aria-pressed={multiSelected}
       tabindex="-1"
       onclick={handleToggleSelection}
-    >{@html renderIcon(multiSelected ? "checkmarkCircle" : "circle", multiSelected)}</button>
+    >
+      {#if multiSelected}
+        <span class="tile-num">{multiIndex}</span>
+      {:else}
+        {@html renderIcon(selected ? "checkmarkCircle" : "circle", selected)}
+      {/if}
+    </button>
     <button
       type="button"
       class="tile-fav"

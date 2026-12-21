@@ -18,6 +18,7 @@
   let highlights = $state<Map<string, number[]>>(store.get().matchHighlights);
   let renderedCount = $state(INITIAL_CHUNK);
   let containerWidth = $state(0);
+  let introActive = $state(true);
 
   const rendered = $derived(shown.slice(0, Math.min(shown.length, renderedCount)));
   const gridStyle = $derived.by(() => {
@@ -61,6 +62,9 @@
   let sentinelObserver: IntersectionObserver | undefined;
 
   onMount(() => {
+    const introTimer = setTimeout(() => {
+      introActive = false;
+    }, 700);
     const unsubscribe = store.subscribe((state, previous) => {
       if (state.shown !== previous.shown) {
         shown = state.shown;
@@ -96,6 +100,7 @@
     containerWidth = grid.clientWidth;
 
     return () => {
+      clearTimeout(introTimer);
       unsubscribe();
       sentinelObserver?.disconnect();
       resizeObserver?.disconnect();
@@ -139,6 +144,8 @@
       {index}
       selected={index === selectedIndex}
       multiSelected={multiSelection.includes(reaction.path)}
+      multiIndex={multiSelection.indexOf(reaction.path) + 1}
+      stagger={introActive && index < 16}
       {preferences}
       highlightIndices={highlights.get(reaction.path) ?? []}
       style={tileStyles[index]}

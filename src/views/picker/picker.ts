@@ -43,13 +43,20 @@ export function isModalDialogOpen(): boolean {
 }
 
 function updateEmptyAndMeta() {
-  const { all, shown, query, scope, folderFilter, activeTag } = store.get();
+  const { all, shown, query, scope, folderFilter, activeTag, libraryLoading } = store.get();
   const grid = document.getElementById("grid")!;
   const emptyState = document.getElementById("empty")!;
   const emptyTitle = document.getElementById("empty-title")!;
   const emptyDesc = document.getElementById("empty-desc")!;
   const emptyClearBtn = document.getElementById("empty-clear") as HTMLButtonElement;
   const searchMeta = document.getElementById("search-meta")!;
+
+  if (libraryLoading) {
+    grid.hidden = true;
+    emptyState.hidden = true;
+    searchMeta.hidden = true;
+    return;
+  }
 
   const hasFilters =
     query.trim().length > 0 ||
@@ -87,7 +94,7 @@ function updateEmptyAndMeta() {
 }
 
 export function updateStatusBar() {
-  const { all, folders, multiSel, folderFilter, scope, activeTag } = store.get();
+  const { all, folders, multiSel, folderFilter, scope, activeTag, libraryLoading } = store.get();
   const statusSummary = document.getElementById("status-summary")!;
   const statusFilter = document.getElementById("status-filter")!;
   const selWrap = document.getElementById("status-selection")!;
@@ -96,7 +103,9 @@ export function updateStatusBar() {
 
   const enabledFolders = folders.filter((f) => f.enabled).length;
   const favCount = all.filter((r) => r.favorite).length;
-  statusSummary.textContent = `${all.length} ${all.length === 1 ? "image" : "images"} · ${enabledFolders} ${enabledFolders === 1 ? "folder" : "folders"} · ${favCount} ${favCount === 1 ? "favorite" : "favorites"}`;
+  statusSummary.textContent = libraryLoading
+    ? "Loading library…"
+    : `${all.length} ${all.length === 1 ? "image" : "images"} · ${enabledFolders} ${enabledFolders === 1 ? "folder" : "folders"} · ${favCount} ${favCount === 1 ? "favorite" : "favorites"}`;
 
   const filterParts: string[] = [];
   if (scope !== "all") filterParts.push(scope === "favorites" ? "Favorites" : "Recent");
@@ -196,25 +205,47 @@ export function applyFilters(keepSelectionOn?: string) {
   );
 }
 
+let libraryLoadsInFlight = 0;
+
 export async function loadImages(keepSelectionOn?: string, forceRescan = false) {
-  const sortMode = store.get().preferences.sort_mode;
-  const [reactions, folders] = await Promise.all([
-    api.listReactions(forceRescan, sortMode),
-    api.getLibraryFolders(),
-  ]);
+  const stateBeforeLoad = store.get();
+  const isColdStart = !stateBeforeLoad.libraryLoaded && stateBeforeLoad.all.length === 0;
+  libraryLoadsInFlight += 1;
+  if (isColdStart) {
+    store.set({ libraryLoading: true });
+  } else {
+    store.set({ libraryRefreshing: true });
+  }
 
-  const validPaths = new Set(reactions.map((r) => r.path));
-  const nextMulti = store.get().multiSel.filter((p) => validPaths.has(p));
-  const ff = store.get().folderFilter;
-  const folderStillExists =
-    !ff.rootPath || folders.some((f) => f.enabled && f.path === ff.rootPath);
+  try {
+    const sortMode = store.get().preferences.sort_mode;
+    const [reactions, folders] = await Promise.all([
+      api.listReactions(forceRescan, sortMode),
+      api.getLibraryFolders(),
+    ]);
 
-  store.set({
-    all: reactions,
-    folders,
-    multiSel: nextMulti,
-    folderFilter: folderStillExists ? ff : { rootPath: null, relDir: null },
-  });
+    const validPaths = new Set(reactions.map((r) => r.path));
+    const nextMulti = store.get().multiSel.filter((p) => validPaths.has(p));
+    const ff = store.get().folderFilter;
+    const folderStillExists =
+      !ff.rootPath || folders.some((f) => f.enabled && f.path === ff.rootPath);
+
+    store.set({
+      all: reactions,
+      folders,
+      multiSel: nextMulti,
+      folderFilter: folderStillExists ? ff : { rootPath: null, relDir: null },
+    });
+  } finally {
+    libraryLoadsInFlight = Math.max(0, libraryLoadsInFlight - 1);
+    if (libraryLoadsInFlight === 0) {
+      store.set({
+        libraryLoading: false,
+        libraryRefreshing: false,
+        libraryLoaded: true,
+      });
+    }
+  }
 
   applyFilters(keepSelectionOn);
 }
@@ -524,10 +555,20 @@ export function initPickerView() {
     openShortcutsCheatSheet();
   };
 
-  // Re-sync grid selection and status bar whenever selection changes
+  // Re-sync grid selection, loading state, and status bar on store changes
   store.subscribe((state, prev) => {
     if (state.view === "picker" && (state.sel !== prev.sel || state.multiSel !== prev.multiSel)) {
       updateStatusBar();
+    }
+    if (
+      state.libraryLoading !== prev.libraryLoading ||
+      state.libraryLoaded !== prev.libraryLoaded ||
+      state.libraryRefreshing !== prev.libraryRefreshing
+    ) {
+      if (state.view === "picker") {
+        updateEmptyAndMeta();
+        updateStatusBar();
+      }
     }
   });
 

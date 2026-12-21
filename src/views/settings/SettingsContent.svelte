@@ -156,9 +156,15 @@
   </div>
   {#each visibleCards as group (group.category)}
     <h2 class="settings-cat-heading">{group.label}</h2>
-    {#each group.cards as card (`${group.category}:${card.title}`)}
-      <section class="settings-card" data-search-text="{card.title} {card.description} {card.keywords}">
-        <div class="settings-card-row">
+    {#if group.cards.length > 0}
+      <div class="settings-group">
+        {#each group.cards as card, cardIndex (`${group.category}:${card.title}`)}
+          <section
+            class="settings-card"
+            data-search-text="{card.title} {card.description} {card.keywords}"
+            style={`--stagger-i:${Math.min(cardIndex, 12)}`}
+          >
+            <div class="settings-card-row">
           <span class="settings-card-icon">{@html renderIcon(card.icon)}</span>
           <div class="settings-card-text">
             <h3>{card.title}</h3>
@@ -201,9 +207,11 @@
               {/if}
             </div>
           {/if}
-        </div>
-      </section>
-    {/each}
+            </div>
+          </section>
+        {/each}
+      </div>
+    {/if}
     <SettingsExtras category={group.category} query={normalizedQuery} />
   {/each}
   {#if visibleCards.length === 0}

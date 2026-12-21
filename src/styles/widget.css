@@ -6,6 +6,7 @@
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;
+  font-family: var(--font-ui);
 }
 
 .widget-btn {
@@ -13,26 +14,36 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid var(--stroke-strong);
+  border: 1px solid var(--glass-border);
   background: var(--surface-flyout);
   color: var(--text-primary);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--elevation-2);
-  transition: transform var(--dur-fast) var(--ease-decel),
-    box-shadow var(--dur-fast) var(--ease-decel);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  transition: transform var(--dur-normal) var(--spring-soft),
+    box-shadow var(--dur-normal) var(--ease-decel),
+    background-color var(--dur-fast) var(--ease-decel);
 }
 
 .widget-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+  transform: translateY(-2px) scale(1.03);
+  background: var(--surface-flyout);
+  box-shadow: var(--shadow-hover), inset 0 1px 0 var(--glass-highlight);
+}
+
+.widget-btn:active {
+  transform: scale(0.96);
+  transition-duration: var(--dur-instant);
 }
 
 .widget-btn:focus-visible {
   outline: 2px solid var(--focus-outer);
   outline-offset: 2px;
+  box-shadow: var(--focus-glow);
 }
 
 .widget-btn [data-icon] {
@@ -44,27 +55,29 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 200px;
+  width: 208px;
   padding: 12px;
   background: var(--surface-flyout);
-  border: 1px solid var(--stroke-strong);
-  border-radius: var(--radius-card);
-  box-shadow: var(--elevation-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   display: flex;
   flex-direction: column;
   gap: 8px;
   pointer-events: auto;
-  animation: widgetFadeIn var(--dur-fast) var(--ease-decel);
+  animation: widgetFadeIn var(--dur-normal) var(--spring-soft) backwards;
 }
 
 @keyframes widgetFadeIn {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-6px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -72,13 +85,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 4px;
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--stroke-subtle);
 }
 
 .widget-title {
+  font-family: var(--font-display);
   font-size: var(--text-14);
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
@@ -93,11 +108,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color var(--dur-fast) var(--ease-decel),
+    color var(--dur-fast) var(--ease-decel),
+    transform var(--dur-instant) var(--ease-decel);
 }
 
 .widget-close:hover {
   background: var(--surface-control-hover);
   color: var(--text-primary);
+}
+
+.widget-close:active {
+  transform: scale(0.92);
+}
+
+.widget-close:focus-visible {
+  outline: 2px solid var(--focus-outer);
+  outline-offset: 1px;
 }
 
 .widget-close [data-icon] {
@@ -127,26 +154,38 @@
 .widget-tile {
   position: relative;
   aspect-ratio: 1;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   border: 1px solid var(--stroke-subtle);
   background: var(--surface-card);
+  box-shadow: var(--shadow-1);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color var(--dur-fast), background var(--dur-fast);
   overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-decel),
+    background-color var(--dur-fast) var(--ease-decel),
+    transform var(--dur-normal) var(--spring-soft),
+    box-shadow var(--dur-normal) var(--ease-decel);
 }
 
 .widget-tile:hover {
-  border-color: var(--accent);
+  border-color: var(--stroke-strong);
   background: var(--surface-card-hover);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+.widget-tile:active {
+  transform: scale(0.985);
+  transition-duration: var(--dur-instant);
 }
 
 .widget-tile:focus-visible {
   outline: 2px solid var(--focus-outer);
   outline-offset: 1px;
+  box-shadow: var(--focus-glow);
 }
 
 .widget-tile-media {
@@ -157,6 +196,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  background: var(--tile-well);
+  border-radius: calc(var(--radius-card) - 1px);
 }
 
 .widget-tile-img {
@@ -164,32 +205,46 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform var(--dur-normal) var(--spring-soft);
+}
+
+.widget-tile:hover .widget-tile-img {
+  transform: scale(1.03);
 }
 
 .widget-badge {
   position: absolute;
   top: 4px;
   right: 4px;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.65);
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding: 2px 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(18, 18, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
   color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .widget-badge.gif {
   background: var(--accent);
+  border-color: transparent;
+  color: var(--text-on-accent);
 }
 
 .widget-fav {
   position: absolute;
   top: 4px;
   left: 4px;
+  z-index: 2;
   width: 20px;
   height: 20px;
-  border: none;
-  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 18, 22, 0.5);
   color: #ffffff;
   border-radius: 50%;
   cursor: pointer;
@@ -197,10 +252,24 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  transition: background-color var(--dur-fast) var(--ease-decel),
+    transform var(--dur-instant) var(--ease-decel);
 }
 
 .widget-fav:hover {
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(24, 24, 28, 0.72);
+  transform: scale(1.06);
+}
+
+.widget-fav:active {
+  transform: scale(0.9);
+}
+
+.widget-fav:focus-visible {
+  outline: 2px solid var(--focus-outer);
+  outline-offset: 1px;
 }
 
 .widget-fav [data-icon] {
@@ -245,18 +314,49 @@
   bottom: 24px;
   right: 24px;
 }
-
 .widget-position-bottom-left {
   bottom: 24px;
   left: 24px;
 }
-
 .widget-position-top-right {
   top: 24px;
   right: 24px;
 }
-
 .widget-position-top-left {
   top: 24px;
   left: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-panel,
+  .widget-tile,
+  .widget-btn,
+  .widget-tile-img {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .widget-tile:hover,
+  .widget-tile:active,
+  .widget-btn:hover,
+  .widget-btn:active,
+  .widget-tile:hover .widget-tile-img {
+    transform: none !important;
+  }
+}
+
+body.reduce-motion .widget-panel,
+body.reduce-motion .widget-tile,
+body.reduce-motion .widget-btn,
+body.reduce-motion .widget-tile-img {
+  animation: none !important;
+  transition: none !important;
+}
+
+body.reduce-motion .widget-tile:hover,
+body.reduce-motion .widget-tile:active,
+body.reduce-motion .widget-btn:hover,
+body.reduce-motion .widget-btn:active,
+body.reduce-motion .widget-tile:hover .widget-tile-img {
+  transform: none !important;
 }

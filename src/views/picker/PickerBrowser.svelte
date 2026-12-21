@@ -21,6 +21,9 @@
   let folderFilter = $state(store.get().folderFilter);
   let activeTag = $state(store.get().activeTag);
   let preferences = $state<Preferences>(store.get().preferences);
+  let shownCount = $state(store.get().shown.length);
+  let libraryLoading = $state(store.get().libraryLoading);
+  let libraryRefreshing = $state(store.get().libraryRefreshing);
 
   const enabledRoots = $derived(folders.filter((folder) => folder.enabled));
   const viewItems = $derived([
@@ -54,22 +57,32 @@
     return folderFilter.relDir ? `${rootName} / ${folderFilter.relDir}` : rootName;
   });
   const sortLabel = $derived(`Sort: ${SORT_LABELS[preferences.sort_mode]}`);
+  const viewTitle = $derived.by(() => {
+    if (activeTag) return `#${activeTag}`;
+    if (folderFilter.rootPath) return folderLabel;
+    if (scope === "favorites") return "Favorites";
+    if (scope === "recent") return "Recent";
+    return "All reactions";
+  });
+  const skeletonStyle = $derived(
+    `grid-template-columns:repeat(auto-fill,minmax(${preferences.tile_size}px,1fr));grid-auto-rows:${Math.round(preferences.tile_size * 0.96)}px;gap:${preferences.grid_gap}px`,
+  );
 
   onMount(() =>
     store.subscribe((state, previous) => {
       if (state.all !== previous.all) all = state.all;
+      if (state.shown !== previous.shown) shownCount = state.shown.length;
       if (state.folders !== previous.folders) folders = state.folders;
       if (state.scope !== previous.scope) scope = state.scope;
       if (state.folderFilter !== previous.folderFilter) folderFilter = state.folderFilter;
       if (state.activeTag !== previous.activeTag) activeTag = state.activeTag;
       if (state.preferences !== previous.preferences) preferences = state.preferences;
+      if (state.libraryLoading !== previous.libraryLoading) libraryLoading = state.libraryLoading;
+      if (state.libraryRefreshing !== previous.libraryRefreshing) {
+        libraryRefreshing = state.libraryRefreshing;
+      }
     }),
   );
-
-  function chooseScope(nextScope: ScopeFilter) {
-    store.set({ scope: nextScope });
-    applyFilters();
-  }
 
   function chooseView(nextScope: ScopeFilter) {
     store.set({
@@ -176,46 +189,6 @@
   }
 </script>
 
-<div class="filter-row">
-  <div class="segmented compact" role="group" aria-label="Filter scope">
-    {#each viewItems as item}
-      <button
-        type="button"
-        class="seg-btn"
-        class:active={scope === item.id}
-        aria-pressed={scope === item.id}
-        onclick={() => chooseScope(item.id)}
-      >{@html renderIcon(item.icon, scope === item.id)}{item.label}</button>
-    {/each}
-  </div>
-  <button
-    id="folder-dropdown-btn"
-    class="dropdown-trigger"
-    type="button"
-    aria-haspopup="menu"
-    aria-expanded="false"
-    title="Filter by library root or subfolder"
-    onclick={openFolderMenu}
-  >
-    <span class="trigger-ic">{@html renderIcon("folder")}</span>
-    <span id="folder-dropdown-label" class="trigger-label">{folderLabel}</span>
-    <span class="trigger-caret">{@html renderIcon("chevronDown")}</span>
-  </button>
-  <button
-    id="sort-dropdown-btn"
-    class="dropdown-trigger"
-    type="button"
-    aria-haspopup="menu"
-    aria-expanded="false"
-    title="Change sort order"
-    onclick={openSortMenu}
-  >
-    <span class="trigger-ic">{@html renderIcon("sort")}</span>
-    <span id="sort-dropdown-label" class="trigger-label">{sortLabel}</span>
-    <span class="trigger-caret">{@html renderIcon("chevronDown")}</span>
-  </button>
-</div>
-
 <div class="picker-body">
   <aside id="picker-sidebar" class="picker-sidebar" class:collapsed={preferences.sidebar_collapsed} aria-label="Quick filters">
     <div class="sidebar-section">
@@ -267,15 +240,63 @@
     <span class="sidebar-toggle-icon">{@html renderIcon(preferences.sidebar_collapsed ? "chevronRight" : "chevronLeft")}</span>
   </button>
   <div class="grid-stage">
-    <ReactionGrid />
-    <div id="grid-live" class="sr-only" aria-live="polite"></div>
-    <div id="empty" class="empty-state" hidden>
-      <div class="empty-icon">{@html renderIcon("folder")}</div>
-      <h3 id="empty-title">No reactions found</h3>
-      <p id="empty-desc">Drop or paste images here, or configure folders in Settings.</p>
-      <div class="empty-actions">
-        <button id="empty-clear" type="button" hidden>Clear filters</button>
-        <button id="empty-settings" type="button" class="primary-btn">Open Settings</button>
+    <div class="content-toolbar">
+      <div class="toolbar-heading">
+        <h1 id="view-title" class="toolbar-title">{viewTitle}</h1>
+        <span id="view-count" class="count-pill" aria-live="polite">{shownCount}</span>
+      </div>
+      <div class="toolbar-actions">
+        <button
+          id="folder-dropdown-btn"
+          class="dropdown-trigger"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          title="Filter by library root or subfolder"
+          onclick={openFolderMenu}
+        >
+          <span class="trigger-ic">{@html renderIcon("folder")}</span>
+          <span id="folder-dropdown-label" class="trigger-label">{folderLabel}</span>
+          <span class="trigger-caret">{@html renderIcon("chevronDown")}</span>
+        </button>
+        <button
+          id="sort-dropdown-btn"
+          class="dropdown-trigger"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          title="Change sort order"
+          onclick={openSortMenu}
+        >
+          <span class="trigger-ic">{@html renderIcon("sort")}</span>
+          <span id="sort-dropdown-label" class="trigger-label">{sortLabel}</span>
+          <span class="trigger-caret">{@html renderIcon("chevronDown")}</span>
+        </button>
+      </div>
+    </div>
+    <div id="refresh-indicator" class="refresh-indicator" hidden={!libraryRefreshing} aria-hidden="true"></div>
+    <div class="grid-viewport">
+      <ReactionGrid />
+      <div
+        id="library-skeleton"
+        class="skeleton-grid"
+        hidden={!libraryLoading}
+        aria-hidden="true"
+        style={skeletonStyle}
+      >
+        {#each Array(12) as _, index}
+          <div class="skeleton-tile" style={`--stagger-i:${Math.min(index, 11)}`}></div>
+        {/each}
+      </div>
+      <div id="grid-live" class="sr-only" aria-live="polite"></div>
+      <div id="empty" class="empty-state" hidden>
+        <div class="empty-icon">{@html renderIcon("folder")}</div>
+        <h3 id="empty-title">No reactions found</h3>
+        <p id="empty-desc">Drop or paste images here, or configure folders in Settings.</p>
+        <div class="empty-actions">
+          <button id="empty-clear" type="button" hidden>Clear filters</button>
+          <button id="empty-settings" type="button" class="primary-btn">Open Settings</button>
+        </div>
       </div>
     </div>
   </div>
